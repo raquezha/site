@@ -26,6 +26,13 @@ public/images/*
 !public/images/nocapture-audio-demo.mp4
 !public/images/gemini-agent-nocapture-loop.png
 !public/images/frame-66-deadlock.png
+!public/images/penpot-fullstack-design.webp
+!public/images/penpot-mcp-ui.webp
+!public/images/penpot-exporter-54s.png
+!public/images/penpot-imported-foundations.jpg
+!public/images/penpot-imported-icons.jpg
+!public/images/penpot-pilot-redacted-illustration.png
+!public/images/penpot-goodbye-figma-banner.png
 public/demo-placeholder.mp4
 
 # Playwright artifacts & local visual snapshots

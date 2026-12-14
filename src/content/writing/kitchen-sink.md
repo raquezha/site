@@ -156,6 +156,10 @@ What happens when an author drops `AbstractSingletonProxyFactoryBeanConfiguratio
   <strong>Scribble Callout (`59:2116`):</strong> <code class="hex-badge" style="background-color: #FD8770; color: #141414;">#FD8770</code> is a value. <code>theme/primary</code> is a role. Even inside an absurdly wordy callout box with `27px 32px` padding on a `390px` screen, text must never clip or collide with borders.
 </div>
 
+<div class="callout callout-brush">
+  <strong>Handwritten Brush Callout (<code>.callout-brush</code>):</strong> Double-pass ink brush border rendered via CSS <code>::before</code> with <code>vector-effect="non-scaling-stroke"</code>, tested with <mark class="loose">loose highlights</mark> and <img src="/doodle-explode.svg" width="18" height="18" alt="" aria-hidden="true" class="inline-doodle" /> doodles at both desktop and <code>390px</code> mobile widths.
+</div>
+
 Note how callout geometry still needs to respect footnote links in Markdown prose right below.[^4]
 
 ## Ridiculously Long Section Heading With Doodle To Test Flex Divider Wrapping <img src="/doodle-blue-cat.svg" width="44" height="28" alt="" aria-hidden="true" class="post-doodle" />
@@ -174,7 +178,7 @@ Look at the `1px` `#f2f2f2` divider beside this heading when the heading itself 
   - Level 2 nested bullet with **bold copy**
     1. Level 3 numbered sub-item inside an unordered list[^6]
     2. Second nested numbered item
-- Second Level 1 bullet with a very long sentence that wraps across two or three lines to verify continuation indent alignment while an <img src="/doodle-arch.svg" width="18" height="18" alt="" aria-hidden="true" class="inline-doodle" /> Arch doodle and an <img src="/doodle-macmini.svg" width="18" height="18" alt="" aria-hidden="true" class="inline-doodle" /> Mac Mini doodle sit mid-sentence
+- Second Level 1 bullet with a very long sentence that wraps across two or three lines to verify continuation indent alignment while an <img src="/doodle-arch.svg" width="18" height="18" alt="" aria-hidden="true" class="inline-doodle" /> Arch doodle, a <img src="/doodle-docker.svg" width="22" height="16" alt="" aria-hidden="true" class="inline-doodle" /> Docker doodle, and a <img src="/doodle-macmini.svg" width="18" height="18" alt="" aria-hidden="true" class="inline-doodle" /> Mac Mini doodle sit mid-sentence
 
 ## Abused Wide 6-Column Comparison Table & Media Subtitles
 
@@ -221,6 +225,49 @@ $ ./gradlew :composeApp:connectedDebugAndroidTest --tests "com.nodesign.ui.Desig
 - [x] Verify checked state remains crisp and readable next to a 3-line wrapped task description that spans nearly the entire width of the 550px column and still leaves the checkbox clickable
 - [ ] Unchecked item with inline `code_token()`, a [link target](https://raquezha.net), and enough wrapping to prove the 24px left pad still works[^7]
 - [ ] Another unchecked task testing Spacebar focus and accessibility target alignment on a long sentence that refuses to shut up
+
+## Interactive Embedded Widget
+
+<figure>
+  <div class="ks-widget" data-state="on">
+    <div class="ks-widget-bar">
+      <div class="ks-lights" aria-hidden="true"><span class="is-r"></span><span class="is-y"></span><span class="is-g"></span></div>
+      <button type="button" class="ks-toggle" aria-pressed="true">Toggle State</button>
+      <span class="ks-chip">Connected</span>
+    </div>
+    <div class="ks-widget-body">Self-contained interactive HTML, CSS, and script baked straight into Markdown for live diagrams.</div>
+  </div>
+  <figcaption>Interactive inline widget baseline (zero external runtime, respects essay column width).</figcaption>
+</figure>
+
+<style>
+  .ks-widget { border-radius: 8px; overflow: hidden; background: #f2f1ed; box-shadow: 0 0 0 1px rgba(0,0,0,0.08); }
+  .ks-widget-bar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: #f2f1ed; border-bottom: 1px solid var(--outline-rule); }
+  .ks-lights { display: flex; gap: 5px; }
+  .ks-lights span { width: 9px; height: 9px; border-radius: 50%; display: block; }
+  .ks-lights .is-r { background: #ff5f56; }
+  .ks-lights .is-y { background: #ffbd2e; }
+  .ks-lights .is-g { background: #27c93f; }
+  .ks-toggle { padding: 3px 9px; border-radius: 5px; border: 1px solid var(--outline-strong); background: #fff; color: var(--content-primary); font: inherit; font-size: 12px; font-weight: 500; cursor: pointer; }
+  .ks-chip { margin-left: auto; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11px; color: #0f6b4b; }
+  .ks-widget[data-state="off"] .ks-chip { color: #a63626; }
+  .ks-widget-body { padding: 14px 12px; font-size: 13px; color: var(--content-lead); background: var(--surface-code); }
+</style>
+
+<script>
+  (() => {
+    const w = document.querySelector(".ks-widget");
+    if (!w) return;
+    const btn = w.querySelector(".ks-toggle");
+    const chip = w.querySelector(".ks-chip");
+    btn.addEventListener("click", () => {
+      const next = w.dataset.state === "on" ? "off" : "on";
+      w.dataset.state = next;
+      btn.setAttribute("aria-pressed", String(next === "on"));
+      chip.textContent = next === "on" ? "Connected" : "Disconnected";
+    });
+  })();
+</script>
 
 ## Acknowledgements
 

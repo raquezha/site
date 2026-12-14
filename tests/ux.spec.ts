@@ -111,10 +111,9 @@ test.describe("UX & Accessibility Checks", () => {
     await expect(copyBtn).toHaveAttribute("aria-label", "Copied");
     await expect(copyBtn).toHaveClass(/is-copied/);
 
-    // Checkbox focus uses tokenized focus outline
+    // Read-only task checkboxes stay disabled
     const checkbox = page.locator('.post .task-list-item input[type="checkbox"]').first();
-    await checkbox.focus();
-    await expect(checkbox).toHaveCSS("outline-width", "2px");
+    await expect(checkbox).toBeDisabled();
   });
 
   test("Reduced motion preference + zero console/network errors across all key routes", async ({ page }) => {

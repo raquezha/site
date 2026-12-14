@@ -696,10 +696,10 @@ body.is-post::before {
 
 .article code {
   font-family: "JetBrains Mono", "SF Mono", SFMono-Regular, ui-monospace, Menlo, Consolas, monospace;
-  font-size: 0.85em;
+  font-size: var(--type-post-code-inline-size);
 }
 .article :not(pre) > code {
-  padding: 0.12em 0.34em;
+  padding: 0.08em 0.3em;
   border-radius: 4px;
   background: var(--surface-code-inline);
   color: var(--content-primary);
@@ -912,6 +912,21 @@ body.is-post::before {
   background: transparent;
   border: 1.5px solid var(--mark-ink);
 }
+.post .callout.callout-brush {
+  position: relative;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.post .callout.callout-brush::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  pointer-events: none;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 140' preserveAspectRatio='none' fill='none'%3E%3Cpath d='M12 6 C140 3.2, 310 5.5, 465 3.8 C525 3.1, 568 4.4, 588 6.2 C594.5 7, 596 14, 595.4 36 C594.6 74, 596.2 104, 594.8 128 C594.2 134, 589 135.8, 574 135.6 C430 134, 240 136.8, 84 134.8 C38 134.2, 16 135.4, 8 133.5 C4.2 132.5, 4.4 121, 4.8 92 C5.3 56, 4.1 24, 5.6 10.5 C6.2 6.8, 8.2 6.2, 12 6 Z' stroke='%231f1f1d' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M9 8.2 C160 5.5, 340 4.2, 510 5.6 C552 6, 580 5.2, 591 8.5 C595.5 10, 594.5 52, 594.2 98 C594 122, 595.5 131, 585 133.2 C450 136.2, 210 133.5, 42 135.8 C15 136.1, 6.2 134.8, 6.1 124 C6 88, 5.8 42, 6.6 13.5' stroke='%231f1f1d' stroke-opacity='0.38' stroke-width='1.15' stroke-linecap='round' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+}
 .post .note > :first-child,
 .post .callout > :first-child { margin-top: 0; }
 .post .note > :last-child,
@@ -938,7 +953,7 @@ body.is-post::before {
   margin-block: var(--layout-spacing-10) var(--layout-spacing-m);
 }
 
-/* Interactive task checkboxes (Figma 42:1899–42:3373 Article / Task item) */
+/* Read-only task checkboxes */
 .post .contains-task-list {
   list-style: none;
   padding-left: 0;
@@ -946,25 +961,26 @@ body.is-post::before {
 .post .task-list-item {
   display: block;
   position: relative;
-  padding-left: 24px;
-  margin-block: 6px;
+  padding-left: 26px;
+  margin-block: 10px;
 }
 .post .task-list-item input[type="checkbox"] {
   appearance: none;
   -webkit-appearance: none;
   position: absolute;
   left: 0;
-  top: 1px;
-  width: 18px;
-  height: 18px;
+  top: 3px;
+  width: 14px;
+  height: 14px;
   margin: 0;
   border: 0;
   background-color: transparent;
   background-image: url("data:image/svg+xml,%3Csvg viewBox='10 10 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M13 13C19 12 26 13 31 12L32 31C26 32 19 31 13 32L12 13' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round' stroke='%232A2A28'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: center;
-  background-size: 18px 18px;
-  cursor: pointer;
+  background-size: 14px 14px;
+  cursor: default;
+  pointer-events: none;
 }
 .post .task-list-item input[type="checkbox"]:checked {
   background-image: url("data:image/svg+xml,%3Csvg viewBox='10 10 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M13 13C19 12 26 13 31 12L32 31C26 32 19 31 13 32L12 13' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round' stroke='%232A2A28'/%3E%3Cpath d='M14.8 22.0499C15.1407 22.3687 16.1275 23.1874 16.8346 23.9655C17.5418 24.7405 18.3068 26.7999 19.0461 26.7093C19.7821 26.6218 20.2707 24.6655 21.2607 23.4218C22.2507 22.1749 23.6714 20.4874 24.9796 19.2405C26.2911 17.9968 28.4318 16.4968 29.1229 15.9468' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' stroke='%232A2A28'/%3E%3C/svg%3E");

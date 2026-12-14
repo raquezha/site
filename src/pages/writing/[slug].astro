@@ -132,12 +132,6 @@ const showToc = h2Headings.length >= 3;
         titleObserver.observe(postH1);
       }
 
-      function enableTaskCheckboxes() {
-        for (const cb of document.querySelectorAll('.post .task-list-item input[type="checkbox"]')) {
-          cb.removeAttribute("disabled");
-        }
-      }
-
       function initCodeCopyButtons() {
         const tpl = document.getElementById("code-copy-tpl");
         if (!(tpl instanceof HTMLTemplateElement)) return;
@@ -172,7 +166,6 @@ const showToc = h2Headings.length >= 3;
       }
 
       initTocScrollSpy();
-      enableTaskCheckboxes();
       initCodeCopyButtons();
     })();
   </script>

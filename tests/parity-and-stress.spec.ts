@@ -142,11 +142,10 @@ test.describe("Parity & Stress: Home & Article Layouts", () => {
       await page.setViewportSize({ width, height: 900 });
       await page.goto("/writing/kitchen-sink");
 
-      // Interactive task checkbox click toggles state
+      // Read-only task checkbox stays disabled
       const unchecked = page.locator('.post .task-list-item input[type="checkbox"]').nth(1);
       await expect(unchecked).not.toBeChecked();
-      await unchecked.click();
-      await expect(unchecked).toBeChecked();
+      await expect(unchecked).toBeDisabled();
 
       const res = await page.evaluate(() => {
         const postRect = document.querySelector(".post")!.getBoundingClientRect();
