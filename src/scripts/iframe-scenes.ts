@@ -21,7 +21,10 @@ function observePlayback(
   onChange: (playing: boolean, reduced: boolean) => void,
 ): () => void {
   const frame = window.frameElement;
-  const Observer = frame ? window.parent.IntersectionObserver : IntersectionObserver;
+  // Prefer the parent's Observer so the iframe element itself can be the target.
+  const parentWindow = frame ? (window.parent as Window & typeof globalThis) : null;
+  const Observer: typeof IntersectionObserver =
+    parentWindow?.IntersectionObserver ?? IntersectionObserver;
   const reducedMq = matchMedia("(prefers-reduced-motion: reduce)");
   let intersecting = false;
 
@@ -29,7 +32,9 @@ function observePlayback(
     onChange(intersecting && !document.hidden && !reducedMq.matches, reducedMq.matches);
   };
 
-  const observer = new Observer(([entry]) => {
+  const observer = new Observer((entries: IntersectionObserverEntry[]) => {
+    const entry = entries[0];
+    if (!entry) return;
     intersecting = entry.isIntersecting;
     sync();
   });
