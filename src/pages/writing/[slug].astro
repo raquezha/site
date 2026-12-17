@@ -167,6 +167,42 @@ const showToc = h2Headings.length >= 3;
 
       initTocScrollSpy();
       initCodeCopyButtons();
+      initSceneIframes();
     })();
+
+    function initSceneIframes() {
+      const frames = Array.from(document.querySelectorAll("iframe.scene-iframe"));
+      if (!frames.length) return;
+
+      const onMessage = (event) => {
+        if (event.data?.type !== "iframe-resized") return;
+        const height = Number(event.data.height);
+        if (!Number.isFinite(height) || height <= 0) return;
+        for (const frame of frames) {
+          if (frame.contentWindow === event.source) {
+            frame.style.height = `${Math.ceil(height)}px`;
+            break;
+          }
+        }
+      };
+      window.addEventListener("message", onMessage);
+
+      for (const frame of frames) {
+        const ping = () => {
+          try {
+            frame.contentWindow?.postMessage({ type: "iframe-child-init" }, "*");
+          } catch {}
+        };
+        if (frame.contentDocument?.readyState === "complete") ping();
+        frame.addEventListener("load", ping);
+        // Retry a few times in case the child boots after load.
+        let attempts = 0;
+        const retry = window.setInterval(() => {
+          ping();
+          attempts += 1;
+          if (attempts > 8) window.clearInterval(retry);
+        }, 120);
+      }
+    }
   </script>
 </PageLayout>

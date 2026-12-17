@@ -885,8 +885,25 @@ body.is-post::before {
   margin: var(--layout-spacing-40) 0 var(--layout-spacing-xxl); /* 40px above, 48px below (benji.org media breathing) */
 }
 .post figure > img:not(.post-doodle):not(.annotation-arrow):not(.inline-doodle),
-.post figure > video {
+.post figure > video,
+.post figure > iframe.scene-iframe {
   margin: 0;
+}
+/* PlanetScale-style article scenes: start collapsed; JS sizes from iframe-resized */
+.post iframe.scene-iframe {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: 0;
+  border: 0;
+  overflow: hidden;
+  background: #fafafa;
+  border-radius: 8px;
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.post iframe.scene-iframe::-webkit-scrollbar {
+  display: none;
 }
 .post figcaption {
   margin: 0;

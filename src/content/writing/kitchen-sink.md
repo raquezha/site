@@ -115,6 +115,74 @@ Speaking of video fixtures: I got tired of re-encoding article loops by hand, so
   <figcaption>Real local video rendered with <a href="https://www.npmjs.com/package/@raquezha/article-media"><code>@raquezha/article-media</code></a>: autoplay, loop, mute, controls, poster, border, radius, and caption all in one annoying little test.</figcaption>
 </figure>
 
+## Iframe SVG scenes
+
+PlanetScale’s [Go vs Rust](https://planetscale.com/blog/go-vs-rust) diagrams are not CSS keyframes or Lottie. The article embeds a bare iframe (`/blog/…/iframe#scene-id`), the iframe JS mounts a hand-authored SVG from a hash map, and a `requestAnimationFrame` loop mutates attributes while the frame is on-screen.
+
+This Kitchen Sink sample mirrors that wiring:
+
+1. Parent embeds `/writing/kitchen-sink/iframe#cpu-race` (swap the hash for any scene id below).
+2. The iframe page is chrome-free (`<main id="app">`) and boots `src/scripts/iframe-scenes.ts`.
+3. Playback runs only when intersecting + tab visible + `prefers-reduced-motion` is off; otherwise it freezes on a static frame.
+4. The child `postMessage`s `{ type: "iframe-resized", height }` so the parent can size the iframe from `height: 0`.
+
+Scene hashes on this host: `#cpu-race`, `#memory-pulse`, `#cold-build`, `#concurrency`, `#data-race`.
+
+<figure>
+  <iframe
+    class="scene-iframe"
+    src="/writing/kitchen-sink/iframe#cpu-race"
+    title="Interpreted versus compiled execution race"
+    loading="lazy"
+    scrolling="no"
+  ></iframe>
+  <figcaption>Live sample: hash-mounted SVG scene driven by an imperative RAF timeline inside an iframe.</figcaption>
+</figure>
+
+<figure>
+  <iframe
+    class="scene-iframe"
+    src="/writing/kitchen-sink/iframe#memory-pulse"
+    title="Ownership drop versus garbage collection pulse"
+    loading="lazy"
+    scrolling="no"
+  ></iframe>
+  <figcaption>Ownership frees promptly; garbage waits for a sweep.</figcaption>
+</figure>
+
+<figure>
+  <iframe
+    class="scene-iframe"
+    src="/writing/kitchen-sink/iframe#cold-build"
+    title="Go versus Rust cold build race"
+    loading="lazy"
+    scrolling="no"
+  ></iframe>
+  <figcaption>Cold build race — Go’s light compiler vs Rust’s borrow check + LLVM passes.</figcaption>
+</figure>
+
+<figure>
+  <iframe
+    class="scene-iframe"
+    src="/writing/kitchen-sink/iframe#concurrency"
+    title="OS threads versus lightweight task scheduling"
+    loading="lazy"
+    scrolling="no"
+  ></iframe>
+  <figcaption>Concurrency scale — megabyte OS threads thrash; tiny tasks share a pool.</figcaption>
+</figure>
+
+<figure>
+  <iframe
+    class="scene-iframe"
+    src="/writing/kitchen-sink/iframe#data-race"
+    title="Rust borrow checker versus Go data race"
+    loading="lazy"
+    scrolling="no"
+  ></iframe>
+  <figcaption>Data race — Rust refuses two writers at compile time; Go races until `-race` or luck.</figcaption>
+</figure>
+
 - [x] Checked interactive task with a short description
 - [ ] Unchecked interactive task with `code_token()` and a [link](https://raquezha.net)
 - [ ] Another unchecked task for keyboard focus and Spacebar toggling

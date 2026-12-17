@@ -8,7 +8,10 @@ export default defineConfig({
   output: "static",
   integrations: [
     sitemap({
-      filter: (page) => !page.endsWith("/404/") && !page.endsWith("/404"),
+      filter: (page) =>
+        !page.endsWith("/404/") &&
+        !page.endsWith("/404") &&
+        !page.includes("/kitchen-sink/iframe"),
     }),
     {
       name: "prune-draft-only-media",

@@ -1,0 +1,32 @@
+---
+/**
+ * Bare iframe host for Kitchen Sink SVG+RAF scene demos.
+ * Parent embeds `/writing/kitchen-sink/iframe#cpu-race` (or `#memory-pulse`).
+ */
+import { withBase } from "../../../utils/paths";
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="color-scheme" content="light" />
+    <title>Kitchen Sink · iframe scene</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,400..700;1,14..32,400..700&display=swap"
+    />
+    <link rel="icon" href={withBase("/favicon.svg")} type="image/svg+xml" />
+  </head>
+  <body>
+    <main id="app"></main>
+    <script>
+      import { bootIframeScenes } from "../../../scripts/iframe-scenes";
+      bootIframeScenes();
+    </script>
+  </body>
+</html>
