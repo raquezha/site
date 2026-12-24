@@ -91,5 +91,16 @@ const canonicalUrl = new URL(Astro.url.pathname, Astro.site);
         </footer>
       )}
     </main>
+    {/* Cloudflare Web Analytics — production only */}
+    {
+      import.meta.env.PROD && (
+        <script
+          is:inline
+          type="module"
+          src="https://static.cloudflareinsights.com/beacon.min.js"
+          data-cf-beacon='{"token": "5627e5c11f6244b5babd6f30703fcc4f"}'
+        ></script>
+      )
+    }
   </body>
 </html>
