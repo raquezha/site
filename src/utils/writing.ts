@@ -4,7 +4,7 @@ import { withBase } from "./paths";
 
 export const SITE_TITLE = "Jan Celada";
 export const SITE_DESCRIPTION =
-  "Jan Celada (raquezha), Mobile Platform Head. Kotlin, Android developer experience, Jetpack Compose, KMP, mobile CI/CD, and AI tooling.";
+  "Jan Celada (raquezha), software engineer building Android apps since 2015. Kotlin, Jetpack Compose, Kotlin Multiplatform, mobile CI/CD, developer tooling, and AI transformation.";
 
 export type WritingSection = "writing" | "personal";
 
