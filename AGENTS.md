@@ -26,6 +26,21 @@ Guidelines for agents working in `raquezha/site`.
 - **Self-contained diagram SVGs:** Diagram SVGs using custom fonts (`Caveat`, `Inter`) must embed base64 WOFF2 `@font-face` rules inside `<style>` so they render identically on macOS, Linux, and Obsidian without system font fallbacks.
 - **Mirror media to Obsidian:** Whenever an SVG, image, or video in `public/` is added or updated for an article, copy the exact file to the matching `~/RQZ/notes/articles/.../assets/` folder in the same turn so both repos stay byte-identical.
 
+## Local Authoring Preflight (before user review)
+
+- A rendered private preview is **not** Astro/Blood-web parity. When introducing or editing fenced code, syntax-highlighted source, visual components, or interactions, run the focused preflight **before** asking the user to review it. Fix relevant differences at authoring time rather than first discovering them in release CI.
+- From an isolated checkout of the current renderer, using Node 24 and the verified pinned Blood compiler:
+  ```sh
+  BLOOD=/absolute/verified-toolchain/blood python3 blood-web-port/author-preflight.py \
+    my-article /absolute/private-draft.md
+  ```
+  The slug is the intended writing route, not the draft filename. The preflight snapshots only tracked source/public files; it marks only the selected copy as published in a disposable non-Git build input. It installs the locked Astro dependencies, compiles the exact checked-out Blood-web renderer, compares selected code text/language/color using the strict release checker, validates local assets and links, and applies existing production payload guards. It never modifies the source draft, stages files, uploads evidence, starts a public server, or deploys.
+- If an unpublished image or SVG is not yet tracked, add explicit `--asset /absolute/file public/desired.svg` arguments. Never copy all ignored media. To compare a different isolated source/worktree, pass `--checkout /absolute/checkout`.
+- Figures/images trigger the scoped desktop/390px/320px browser checks. Use `--visual` for other UI changes. For reusable components, add `--component component-id` (repeat as needed): it requires the specimen in both article and Kitchen Sink, including scoped visual/code checks. Article-specific art need not duplicate the entire composition in Kitchen Sink.
+- New interactions require a deterministic tracked release fixture, not just a successful static screenshot. Pass `--fixture blood-web-port/bench/example.mjs#verifyExample` (repeat as needed), reusing the release fixture contract `(page, width, engineName, evidenceDir, baseURL)`. Test actual states, reduced motion, pause/accessibility where applicable, and completeness. For video or iframe additions preserve existing release fixture coverage and its registration. Use the existing pinned font fixture; private browser requests stay on localhost except for locally fulfilled pinned dependencies.
+- The local native generator cache holds **only executables**, keyed on exact resolved source tag, pinned Blood-web commit, compiler binary/store, build source, platform and toolchain identity/environment. Cached bytes are checksum-verified; `--no-cache` forces a fresh compile. The locked dependency install still runs in the temporary workspace. Never reuse a stale hand-built preview generator as parity evidence.
+- A passing preflight is scoped authoring evidence only. **The complete existing protected build/parity, payload limits, future corpus, native reference, browser/media/animation tests and post-deploy live verification remain mandatory before/after publication.** Do not skip or replace them to make an article deploy faster.
+
 ## Showing Images To The User
 
 When the user asks to **see**, **show**, or **compare** images, do not claim they rendered in chat unless the user confirms pixels appeared.
