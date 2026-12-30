@@ -1518,3 +1518,9 @@ body.is-post::before {
 }
 
 /* Reduced-motion spatial choreography is gated cleanly inside @media (prefers-reduced-motion: no-preference) */
+
+/* Compact comparison cue and animated winner, exercised in Kitchen Sink. */
+.blood-compare-cue{display:inline-flex;align-items:center;gap:6px;flex:none;white-space:nowrap;color:var(--content-muted,#66635f);font:400 12px/16px Inter,system-ui,sans-serif;pointer-events:none}.blood-compare-cue svg{width:40px;height:20px;flex:none;display:block}
+ .article .bench-best{animation:bench-mark .45s .6s both}
+@keyframes bench-mark{from{background-size:0% 100%}to{background-size:calc(100% - .34em) 100%}}
+@media(prefers-reduced-motion:reduce){.article .bench-best{animation:none}}
