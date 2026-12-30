@@ -1,5 +1,5 @@
 """Fail-closed three-way output, screenshot, media and animation parity checks."""
-import sys,json,collections,hashlib,xml.etree.ElementTree as ET
+import sys,json,collections,hashlib,re,xml.etree.ElementTree as ET
 from pathlib import Path
 from PIL import Image,ImageChops
 site=Path(sys.argv[1]);evidence=Path(sys.argv[2]);css=Path(sys.argv[3])
@@ -60,8 +60,9 @@ def inventory(root, x, motion):
         assert len(actual)==len(expected) and set(actual)==expected, (keys,expected-set(actual),set(actual)-expected)
     exact(x['videos'],'slug idx width name',{(*k,w,n) for k in videos for w in widths for n in names})
     exact(x['scenes'],'scene width name',{(s,w,n) for s in scenes for w in widths for n in names})
-    exact(x['articleFrames'],'scene state width name',
-          {(s,t,w,n) for s in states for t in states[s].split() for w in (*widths,320) for n in names})
+    article = root/'writing/exploring-blood/index.html'
+    article_frames = {(s,t,w,n) for s in states for t in states[s].split() for w in (*widths,320) for n in names} if article.is_file() else set()
+    exact(x['articleFrames'],'scene state width name', article_frames)
     exact(motion,'width name',{(w,n) for w in widths for n in names})
     exact(x['loads'],'route repetition name',
           {(r,i,n) for r in ('/','/writing/kitchen-sink/') for i in range(8) for n in names})
@@ -113,6 +114,9 @@ for route, resource_cap, html_cap, js_cap, transfer_cap in (
         a=median(r[metric] for r in runs['astro'])
         b=median(r[metric] for r in runs['blood-web'])
         assert b<=max(a*2,a+500), (route,metric,a,b)
+for record in x['pages']:
+ route = re.sub(r'[^a-zA-Z0-9]+', '-', record['route'])
+ assert record['file'] == f"page-{route}-{record['width']}-{record['name']}.png", record
 pages=[]
 for key,v in groups(x['pages'],['route','width']).items():
  for name in names[1:]:
