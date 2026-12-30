@@ -477,6 +477,18 @@ body {
   line-height: var(--type-home-footer-lh); /* 18px */
   letter-spacing: var(--type-home-footer-tracking); /* 0 */
 }
+.is-home .footer { flex-wrap: wrap; }
+.is-home .footer .blood-signature {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: auto;
+  color: inherit;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.is-home .footer .blood-signature img { display: block; width: 14px; height: 14px; }
+.is-home .footer .blood-signature:hover { text-decoration: underline; }
 .footer::before {
   content: "";
   position: absolute;
