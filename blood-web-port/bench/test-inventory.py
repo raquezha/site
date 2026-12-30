@@ -1,5 +1,6 @@
 """Run against complete evidence. Never modify the originals."""
 import json
+from PIL import Image
 import shutil
 from pathlib import Path
 import subprocess
@@ -62,6 +63,18 @@ with TemporaryDirectory() as tmp:
     c = json.loads((css/'css-motion.json').read_text())
     (root/'browser-results.json').write_text(json.dumps(x))
     (root/'css-motion.json').write_text(json.dumps(c))
+    # A complete but visibly wrong screenshot must still fail pixel parity.
+    candidate = next(r for r in x['pages'] if r['name'] == 'blood-web')
+    image = root/candidate['file']
+    size = Image.open(image).size
+    image.unlink()
+    Image.new('RGB', size, (255, 0, 255)).save(image)
+    result = subprocess.run([sys.executable, validator, site, root, root], capture_output=True)
+    if not result.returncode or b'AssertionError' not in result.stderr:
+        raise RuntimeError(('pixel regression', result.stderr[-500:]))
+    print('rejected pixel regression')
+    image.unlink()
+    image.symlink_to((browser/image.name).resolve())
     missing = root/x['videos'][0]['samples'][0]['file']
     missing.unlink()
     result = subprocess.run([sys.executable, validator, site, root, root], capture_output=True)

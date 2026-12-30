@@ -1,4 +1,5 @@
 import {chromium} from 'playwright';
+import {waitForSceneReadiness} from './scene-readiness.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
@@ -58,7 +59,7 @@ try {
  const routes=['/','/404.html',...(await fs.readdir('dist/writing',{withFileTypes:true})).filter(x=>x.isDirectory()).map(x=>'/writing/'+x.name+'/'),'/writing/kitchen-sink/iframe/#cpu-race'];
  if(!mediaOnly) for(const width of [1440,390,320]) for(const route of routes) for(const [name,url] of variants){
    const c=await context(width);const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
-   const resp=await p.goto(url+route,{waitUntil:'load'});await p.evaluate(async()=>{await document.fonts.ready;for(const img of document.images)img.loading='eager';await Promise.allSettled([...document.images].map(i=>i.decode()));});await p.waitForTimeout(200);
+   const resp=await p.goto(url+route,{waitUntil:'load'});await p.evaluate(async()=>{await document.fonts.ready;for(const img of document.images)img.loading='eager';await Promise.allSettled([...document.images].map(i=>i.decode()));});await waitForSceneReadiness(p);await p.waitForTimeout(200);
    const m=await p.evaluate(()=>({height:document.documentElement.scrollHeight,overflow:document.documentElement.scrollWidth>innerWidth,title:document.title,headings:[...document.querySelectorAll('main h1,main h2,main h3')].map(x=>[x.textContent,x.id]),links:[...document.querySelectorAll('main a[href]')].map(x=>[x.textContent.trim(),x.getAttribute('href')]),images:[...document.images].map(x=>[x.getAttribute('src'),x.complete&&x.naturalWidth>0]),inter:[...document.fonts].some(x=>x.family==='Inter'&&x.status==='loaded')}));
    if(route==='/'){
      const footer=await p.evaluate(()=>{const f=document.querySelector('.footer'),c=[...f.children].map(n=>n.getBoundingClientRect());return {count:c.length,location:f.querySelector(".footer-location").innerText.trim(),centers:c.map(r=>(r.top+r.bottom)/2),width:f.scrollWidth,available:f.clientWidth}})
