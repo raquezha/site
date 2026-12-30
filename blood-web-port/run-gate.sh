@@ -28,6 +28,8 @@ if [[ "$stage" != full ]]; then
     node --version
     "$BLOOD" --version
     "$CHROMIUM" --version
+    sha256sum "$BLOOD" "$CHROMIUM" "$(command -v node)" "$(command -v clang)" "$(command -v ffprobe)"
+    python --version
     find dist blood-dist web-dist -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum
   } > "$OUT/inputs.txt"
 fi
