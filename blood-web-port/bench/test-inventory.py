@@ -45,6 +45,7 @@ with TemporaryDirectory() as tmp:
     reject('video timestamp',lambda x,c:x['videos'][0]['samples'][0].update(requested=-1))
     reject('css timestamp',lambda x,c:c[0]['files'][0].update(t=-1))
     reject('scene identity',lambda x,c:x['scenes'][0].update(scene='stale'))
+    reject('article missing frame', lambda x,c: x['articleFrames'].pop())
     reject('article state',lambda x,c:x['articleFrames'][0].update(state='stale'))
     reject('load trials',lambda x,c:x['loads'].clear())
     x = json.loads((browser/'browser-results.json').read_text())
