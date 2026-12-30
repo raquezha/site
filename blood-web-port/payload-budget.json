@@ -1,0 +1,86 @@
+{
+  "routes": {
+    "404.html": {
+      "html": 5647,
+      "inline_js": 2045
+    },
+    "images/blood/Kinsena.html": {
+      "html": 14050,
+      "inline_js": 9568
+    },
+    "images/blood/blood-catalog-journey.html": {
+      "html": 115074,
+      "inline_js": 2475
+    },
+    "images/blood/blood-code-compare.html": {
+      "html": 179826,
+      "inline_js": 1917
+    },
+    "images/blood/blood-live-demo.html": {
+      "html": 122213,
+      "inline_js": 6409
+    },
+    "images/blood/blood-payment-replay.html": {
+      "html": 118899,
+      "inline_js": 4344
+    },
+    "images/blood/blood-site-compare.html": {
+      "html": 258642,
+      "inline_js": 2765
+    },
+    "index.html": {
+      "html": 25472,
+      "inline_js": 2045
+    },
+    "writing/exploring-blood/index.html": {
+      "html": 53370,
+      "inline_js": 10473
+    },
+    "writing/figma-to-code/index.html": {
+      "html": 34435,
+      "inline_js": 7253
+    },
+    "writing/figma-with-ai-agents/index.html": {
+      "html": 30265,
+      "inline_js": 7253
+    },
+    "writing/kitchen-sink/iframe/index.html": {
+      "html": 2840,
+      "inline_js": 1024
+    },
+    "writing/kitchen-sink/index.html": {
+      "html": 78242,
+      "inline_js": 8307
+    },
+    "writing/no-capture/index.html": {
+      "html": 57215,
+      "inline_js": 7253
+    },
+    "writing/penpot-penpot-penpot/index.html": {
+      "html": 59637,
+      "inline_js": 11704
+    },
+    "writing/self-hosting-outline/index.html": {
+      "html": 25062,
+      "inline_js": 7253
+    },
+    "writing/self-hosting-penpot/index.html": {
+      "html": 45533,
+      "inline_js": 10328
+    }
+  },
+  "new_article": {
+    "html": 81920,
+    "inline_js": 12288
+  },
+  "assets": {
+    "site.css": 65536,
+    "iframe-scenes.js": 28672
+  },
+  "wasm_demos": [
+    "images/blood/Kinsena.html",
+    "images/blood/blood-live-demo.html"
+  ],
+  "wasm_bytes": 1803,
+  "wasm_sha256": "3978fb269d868456df281ae6a6eeb66435d3ae3118e060434c1c7d39ddc7567f"
+}
