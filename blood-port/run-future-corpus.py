@@ -1,6 +1,6 @@
 """Run synthetic positive, negative, seeded and syntax-gate self-tests in disposable copy."""
 from pathlib import Path
-import shutil,subprocess,tempfile,json,sys,os
+import shutil,subprocess,tempfile,json,sys,os,re
 root=Path(__file__).resolve().parent.parent
 port=root/'blood-port'; exe=Path(sys.argv[1]).resolve();evidence=Path(sys.argv[2]).resolve()
 evidence.mkdir(parents=True,exist_ok=True)
@@ -64,8 +64,8 @@ with tempfile.TemporaryDirectory(prefix='blood-future-corpus-') as temp:
  proc=run([exe,t,stale],t,evidence/'stale-output.log',allow_failure=True)
  assert proc.returncode!=0 and list(stale.iterdir())==[sentinel] and sentinel.read_text()=='untouched'
  (evidence/'negative-results.json').write_text(json.dumps(results,indent=2))
- # Verify the strict syntax gate catches a deliberate Blood-vs-Astro difference.
- # Astro has no Blood TextMate grammar and falls back to plaintext; Blood colors it natively.
+ # Verify the Blood reference grammar matches the native highlighter, then prove
+ # the strict syntax gate still catches an injected non-whitespace color difference.
  fixture=content/'future-syntax-corpus.md'
  if fixture.exists():raise RuntimeError('Synthetic syntax file collision')
  shutil.copy2(port/'fixtures/future/syntax-corpus.md',fixture)
@@ -76,7 +76,21 @@ with tempfile.TemporaryDirectory(prefix='blood-future-corpus-') as temp:
  check=run([sys.executable,port/'check-code-colors.py',t/'dist',syntax,'--report-only'],t,evidence/'syntax-colors.json')
  records=json.loads(check.stdout)
  mismatches=[x for x in records if not x['same_text'] or x['language']!=x['candidate_language'] or x['nonspace_inline_color_mismatches']]
- assert len(mismatches)==1 and mismatches[0]['route']=='future-syntax-corpus' and mismatches[0]['language']=='plaintext' and mismatches[0]['candidate_language']=='blood' and mismatches[0]['same_text'],mismatches
- fail=run([sys.executable,port/'check-code-colors.py',t/'dist',syntax],t,evidence/'syntax-strict-gate.log',allow_failure=True)
- assert fail.returncode!=0
- print('30 named + 64 seeded fixtures, 11 fail-closed negatives, stale output guard, and expected deliberate Blood syntax gate failure: passed.')
+ assert not mismatches,mismatches
+ run([sys.executable,port/'check-code-colors.py',t/'dist',syntax],t,evidence/'syntax-strict-gate.log')
+ # Tamper only with one Blood block in the disposable candidate, never the source.
+ target=syntax/'writing/future-syntax-corpus/index.html'
+ original=target.read_text()
+ block=re.search(r'<pre[^>]*data-language="blood"[^>]*>.*?</pre>',original,re.S)
+ assert block is not None
+ changed,n=re.subn(r'(<span style="color:)#[0-9A-Fa-f]{6}(">)',r'\1#FF00FF\2',block.group(),count=1)
+ assert n==1 and changed!=block.group()
+ try:
+  target.write_text(original[:block.start()]+changed+original[block.end():])
+  injected=run([sys.executable,port/'check-code-colors.py',t/'dist',syntax,'--report-only'],t,evidence/'syntax-injected-colors.json')
+  mismatches=[x for x in json.loads(injected.stdout) if not x['same_text'] or x['language']!=x['candidate_language'] or x['nonspace_inline_color_mismatches']]
+  assert len(mismatches)==1 and mismatches[0]['route']=='future-syntax-corpus' and mismatches[0]['language']=='blood' and mismatches[0]['candidate_language']=='blood' and mismatches[0]['same_text'] and mismatches[0]['nonspace_inline_color_mismatches']>0,mismatches
+  fail=run([sys.executable,port/'check-code-colors.py',t/'dist',syntax],t,evidence/'syntax-injected-strict-gate.log',allow_failure=True)
+  assert fail.returncode!=0
+ finally:target.write_text(original)
+ print('30 named + 64 seeded fixtures, 11 fail-closed negatives, stale output guard, exact syntax parity, and injected color mismatch detection: passed.')

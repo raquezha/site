@@ -33,7 +33,7 @@ python blood-port/compare-pixels.py blood-port/evidence-v3
 CHROMIUM=/path/to/chromium blood-port/run-tests.sh
 ```
 
-The font fixture loads the same Google Fonts Inter v21 CSS and 14 WOFF2 subsets for both variants; the expected hashes are in `font-fixture.sha256`. The test-only route fixture also prevents analytics requests. Screenshots are taken at device scale 1 with reduced motion. The existing Playwright tests are copied verbatim except for the fixture import (same assertions). The static test server serves the existing 404 document with a 404 status.
+The test-only font fixture vendors the previously verified Google Fonts Inter v21 CSS and 14 WOFF2 subsets, with the SIL Open Font License in `font-fixture/OFL.txt`. The original hashes in `font-fixture.sha256` are unchanged; the gate verifies them offline so upstream CSS negotiation or font revisions cannot change the visual comparison. Production font loading is unchanged. The test-only route fixture also prevents analytics requests. Screenshots are taken at device scale 1 with reduced motion. The existing Playwright tests are copied verbatim except for the fixture import (same assertions). The static test server serves the existing 404 document with a 404 status.
 
 ## Measured results (2026-12-28)
 
@@ -108,7 +108,7 @@ Measured on the final native build:
 - 30/30 named content fixtures match Astro on text, heading IDs, links, code text, footnotes, tasks, component structure, TOC and metadata; independent route set, RSS records and sitemap match. Both valid draft markers are excluded.
 - 64/64 deterministic seeded mixed-content cases match on their text, headings, links, code text and task controls.
 - 11/11 malformed or unsafe metadata fixtures fail closed, no output files; two intentionally reject unsafe/duplicate routes even when Astro accepts. The stale-output and ignored-public-asset guards reject test inputs.
-- 10/11 additional syntax samples match exact non-whitespace inline colors and code text after native lexer adaptations. The remaining `blood` fence is a **deliberate semantic difference**: Astro falls back to plaintext while Blood natively highlights Blood. The strict parity gate catches this, and requires an explicit decision before accepting such a new article.
+- All 11 additional syntax samples now match exact non-whitespace inline colors and code text. The Astro reference registers a limited Blood TextMate grammar in `src/lib/blood-shiki.mjs`. The strict parity gate also rejects an intentionally injected color mismatch in a disposable Blood syntax fixture.
 - All 69 current generated files are still byte identical to the previous tested Blood output, preserving the earlier actual-site screenshot and interaction evidence.
 
 ### One repeatable gate for future changes

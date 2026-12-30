@@ -48,3 +48,17 @@ scratch/
 /web-dist/
 /blood-web-port/test-results/
 /blood-web-port/evidence/
+
+# Published Blood article media (explicit allowlist).
+!public/images/blood/
+public/images/blood/*
+!public/images/blood/Kinsena.html
+!public/images/blood/Three-way-site-media-parity.png
+!public/images/blood/blood-catalog-journey.html
+!public/images/blood/blood-code-compare.html
+!public/images/blood/blood-live-demo.html
+!public/images/blood/blood-payment-replay.html
+!public/images/blood/blood-site-compare.html
+!public/images/blood/blood-to-browser.svg
+!public/images/blood/model.test.blood
+!public/images/blood/reference.rs

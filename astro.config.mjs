@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import { defineConfig } from "astro/config";
 import sitemap from "@astrojs/sitemap";
+import bloodGrammar from "./src/lib/blood-shiki.mjs";
 
 export default defineConfig({
   site: "https://raquezha.net",
@@ -29,6 +30,7 @@ export default defineConfig({
   markdown: {
     shikiConfig: {
       theme: "github-light",
+      langs: [bloodGrammar],
       wrap: false,
     },
   },
