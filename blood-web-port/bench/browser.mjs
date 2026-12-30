@@ -95,7 +95,7 @@ try {
   records.articleFrames.push(...await verifyArticleFrames(p,width,name,out));
   await c.close();await save();
  }
- if(!pagesOnly && published.includes('zero-boilerplate-svg-icons'))for(const width of [1440,390,320])for(const [name,url] of variants){
+ if(!pagesOnly && published.includes('zero-boilerplate-svg-icons'))for(const width of [1440,768,390,320])for(const [name,url] of variants){
   const c=await context(width),p=await c.newPage();
   try{records.composeArticle.push(await verifyComposeArticle(p,width,name,out,url));}
   finally{await c.close();await save();}
