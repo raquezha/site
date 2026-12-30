@@ -1,0 +1,6 @@
+Package {
+ name: "bloodwebsite"
+ entry: "app.main"
+ caps: [.Fs, .Env, .Stdio]
+ deps: [Dep { name: "md" }, Dep { name: "yaml" }, Dep { name: "html" }, Dep { name: "syntax" }, Dep { name: "web", caps: [] }, Dep { name: "web_build", caps: [.Fs, .Stdio] }]
+}

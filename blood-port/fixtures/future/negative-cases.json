@@ -1,0 +1,13 @@
+[
+ {"id":"missing-title","records":[{"name":"invalid.md","text":"---\ndate: \"2026-12-28\"\n---\nDO NOT PUBLISH"}]},
+ {"id":"missing-frontmatter","records":[{"name":"invalid.md","text":"DO NOT PUBLISH"}]},
+ {"id":"malformed-draft-string","records":[{"name":"invalid.md","text":"---\ntitle: \"Invalid draft\"\ndate: \"2026-12-28\"\ndraft: \"true\"\n---\nDO NOT PUBLISH"}]},
+ {"id":"malformed-draft-list","records":[{"name":"invalid.md","text":"---\ntitle: \"Invalid draft\"\ndate: \"2026-12-28\"\ndraft: [true]\n---\nDO NOT PUBLISH"}]},
+ {"id":"malformed-status-list","records":[{"name":"invalid.md","text":"---\ntitle: \"Invalid status\"\ndate: \"2026-12-28\"\nstatus: [draft]\n---\nDO NOT PUBLISH"}]},
+ {"id":"duplicate-status","records":[{"name":"invalid.md","text":"---\ntitle: \"Ambiguous status\"\ndate: \"2026-12-28\"\nstatus: draft\nstatus: published\n---\nDO NOT PUBLISH"}]},
+ {"id":"invalid-date","records":[{"name":"invalid.md","text":"---\ntitle: \"Bad date\"\ndate: \"2026-99-99\"\n---\nDO NOT PUBLISH"}]},
+ {"id":"invalid-section","records":[{"name":"invalid.md","text":"---\ntitle: \"Bad section\"\ndate: \"2026-12-28\"\nsection: \"unknown\"\n---\nDO NOT PUBLISH"}]},
+ {"id":"invalid-format","records":[{"name":"invalid.md","text":"---\ntitle: \"Bad format\"\ndate: \"2026-12-28\"\nformat: \"unknown\"\n---\nDO NOT PUBLISH"}]},
+ {"id":"unsafe-route","records":[{"name":"invalid.md","text":"---\ntitle: \"Unsafe route\"\ndate: \"2026-12-28\"\nrouteOverride: '/writing/unsafe\"route'\n---\nDO NOT PUBLISH"}],"bloodPolicy":"reject-even-if-astro-accepts"},
+ {"id":"duplicate-route","records":[{"name":"a.md","text":"---\ntitle: \"A\"\ndate: \"2026-12-28\"\nrouteOverride: '/writing/collision'\n---\nDO NOT PUBLISH"},{"name":"b.md","text":"---\ntitle: \"B\"\ndate: \"2026-12-28\"\nrouteOverride: '/writing/collision'\n---\nDO NOT PUBLISH"}],"bloodPolicy":"reject-even-if-astro-accepts"}
+]

@@ -1,0 +1,195 @@
+namespace app
+
+priv const INK: str = "#24292E"
+priv const PURPLE: str = "#6F42C1"
+priv const BLUE: str = "#005CC5"
+priv const GREEN: str = "#22863A"
+priv const NAVY: str = "#032F62"
+priv const RED: str = "#D73A49"
+priv const MUTED: str = "#6A737D"
+
+priv fn colored(text: str,color: str) -> str {
+    "<span style=\"color:$color\">${html.escape_text(text)}</span>"
+}
+priv fn emit_span(mut out:str, line:str, start:u64,end:u64,color:str) {
+    if end>start { out.push(colored(line[start..end].clone(),color)) }
+}
+priv fn spaces(b:u8)->bool { b==32u8 || b==9u8 }
+priv fn word(b:u8)->bool {
+    std.text.is_ascii_alnum(b) || b==95u8 || b==45u8 || b==58u8
+}
+priv fn name_end(s:str,from:u64)->u64 {
+    let end=from
+    while end<s.len() && word(s.byte(end)) {end+=1u64}
+    end
+}
+priv fn quote_end(s:str,from:u64)->u64 {
+    let q=s.byte(from)
+    let end=from+1u64
+    while end<s.len() {
+        if s.byte(end)==92u8 && end+1u64<s.len() { end+=2u64;continue }
+        if s.byte(end)==q {return end+1u64}
+        end+=1u64
+    }
+    end
+}
+
+// Native XML lexer for tags, attributes, quoted values, text, comments.
+// No dependence on the generated Astro HTML.
+priv fn highlight_xml(line:str,mut in_tag:bool,mut want_name:bool)->str {
+    let out=""
+    let at=0u64
+    while at<line.len() {
+        let b=line.byte(at)
+        if line[at..line.len()].starts_with("<!--") {
+            let end=(line.find_from("-->",at+4u64) ?? line.len())
+            let stop=if end==line.len(){end}else{end+3u64}
+            emit_span(mut out,line,at,stop,MUTED);at=stop;continue
+        }
+        if b==60u8 {
+            let end=if at+1u64<line.len() && line.byte(at+1u64)==47u8 {at+2u64}else{at+1u64}
+            emit_span(mut out,line,at,end,INK);at=end;in_tag=true;want_name=true;continue
+        }
+        if !in_tag {
+            let end=line.find_from("<",at) ?? line.len()
+            emit_span(mut out,line,at,end,INK);at=end;continue
+        }
+        if b==62u8 {emit_span(mut out,line,at,at+1u64,INK);at+=1u64;in_tag=false;continue}
+        if b==34u8 || b==39u8 {
+            let end=quote_end(line,at);emit_span(mut out,line,at,end,NAVY);at=end;continue
+        }
+        if word(b) {
+            let end=name_end(line,at)
+            emit_span(mut out,line,at,end,if want_name {GREEN}else{PURPLE})
+            want_name=false;at=end;continue
+        }
+        let end=at+std.text.decode_char(line,at).len
+        emit_span(mut out,line,at,end,INK);at=end
+    }
+    out
+}
+
+// Native CSS selector/declaration highlighting, including comments and unit suffixes.
+priv fn highlight_css(line:str,mut declaration:bool,mut comment:bool)->str {
+    let out=""
+    let at=0u64
+    let value=false
+    while at<line.len() {
+        let b=line.byte(at)
+        if comment || line[at..line.len()].starts_with("/*") {
+            let end=line.find_from("*/",at) ?? line.len()
+            let stop=if end==line.len(){end}else{end+2u64}
+            emit_span(mut out,line,at,stop,MUTED);comment=end==line.len();at=stop;continue
+        }
+        if b==123u8 { declaration=true;value=false;emit_span(mut out,line,at,at+1u64,INK);at+=1u64;continue }
+        if b==125u8 { declaration=false;value=false;emit_span(mut out,line,at,at+1u64,INK);at+=1u64;continue }
+        if b==58u8 && declaration {value=true;emit_span(mut out,line,at,at+1u64,INK);at+=1u64;continue}
+        if b==59u8 {value=false;emit_span(mut out,line,at,at+1u64,INK);at+=1u64;continue}
+        if b==34u8 || b==39u8 {let end=quote_end(line,at);emit_span(mut out,line,at,end,NAVY);at=end;continue}
+        if !declaration && (b==46u8 || b==35u8) {
+            let end=name_end(line,at+1u64);emit_span(mut out,line,at,end,PURPLE);at=end;continue
+        }
+        if declaration && std.text.is_ascii_digit(b) {
+            let end=at
+            while end<line.len() && (std.text.is_ascii_digit(line.byte(end)) || line.byte(end)==46u8) {end+=1u64}
+            emit_span(mut out,line,at,end,BLUE)
+            let units=name_end(line,end)
+            emit_span(mut out,line,end,units,RED);at=units;continue
+        }
+        if word(b) && b!=58u8 {
+            let end=at
+            while end<line.len() && word(line.byte(end)) && line.byte(end)!=58u8 {end+=1u64}
+            emit_span(mut out,line,at,end,if declaration && line[at..end].starts_with("--") {"#E36209"}else if declaration{BLUE}else{GREEN});at=end;continue
+        }
+        let end=at+std.text.decode_char(line,at).len
+        emit_span(mut out,line,at,end,INK);at=end
+    }
+    out
+}
+
+// Bounded shell tokenizer: comments, commands, arguments, flags, numeric arguments,
+// operators and quotes. It does not try to execute or interpret the script.
+priv fn highlight_shell(line:str)->str {
+    let out=""
+    let at=0u64
+    let command=true
+    let redirect=false
+    while at<line.len() {
+        let b=line.byte(at)
+        if spaces(b){emit_span(mut out,line,at,at+1u64,INK);at+=1u64;continue}
+        if b==35u8 {emit_span(mut out,line,at,line.len(),MUTED);break}
+        if b==38u8 || b==124u8 || b==59u8 {
+            let end=at+1u64
+            if end<line.len() && line.byte(end)==b {end+=1u64}
+            emit_span(mut out,line,at,end,INK);at=end;command=true;redirect=false;continue
+        }
+        if b==62u8 || b==60u8 {
+            emit_span(mut out,line,at,at+1u64,RED);at+=1u64;redirect=true;command=false;continue
+        }
+        if b==40u8 || b==41u8 {emit_span(mut out,line,at,at+1u64,INK);at+=1u64;command=b==40u8;redirect=false;continue}
+        if b==34u8 || b==39u8 {
+            let end=quote_end(line,at);emit_span(mut out,line,at,end,NAVY);at=end;command=false;continue
+        }
+        let end=at
+        while end<line.len() {
+            let c=line.byte(end)
+            if spaces(c)||c==38u8||c==124u8||c==59u8||c==40u8||c==41u8||c==60u8||c==62u8 {break}
+            end+=1u64
+        }
+        if end==at {end=at+1u64}
+        let all_numeric=true
+        for i in at..end {if !std.text.is_ascii_digit(line.byte(i)) && line.byte(i)!=46u8 {all_numeric=false}}
+        let color=if command {PURPLE}else if b==45u8||all_numeric {BLUE}else if redirect {INK}else{NAVY}
+        emit_span(mut out,line,at,end,color)
+        command=false;at=end
+    }
+    out
+}
+
+priv fn highlight_yaml(line:str,mut block_scalar:bool)->str {
+    if line.trim().is_empty(){return ""}
+    if block_scalar && spaces(line.byte(0)) {return colored(line,NAVY)}
+    block_scalar=false
+    let trimmed=line.trim()
+    if trimmed.starts_with("#"){return colored(line,MUTED)}
+    let cut=line.find(":") ?? line.len()
+    if cut==line.len(){return colored(line,NAVY)}
+    let out=""
+    emit_span(mut out,line,0u64,cut,GREEN)
+    let rest=line[cut+1u64..line.len()].clone().trim()
+    let value_at=line.find_from(rest,cut+1u64) ?? line.len()
+    emit_span(mut out,line,cut,value_at,INK)
+    if rest.starts_with(">")||rest.starts_with("|"){block_scalar=true;emit_span(mut out,line,value_at,line.len(),RED)}
+    else {out.push(yaml_value(line[value_at..line.len()].clone()))}
+    out
+}
+
+
+// Native scalar/flow-value coloring for common YAML values. Complex tagged
+// structures remain a regression test rather than a TextMate compatibility claim.
+priv fn yaml_value(line:str)->str {
+    let out=""
+    let at=0u64
+    while at<line.len(){
+        let b=line.byte(at)
+        if spaces(b)||b==91u8||b==93u8||b==123u8||b==125u8||b==44u8||b==58u8{
+            emit_span(mut out,line,at,at+1u64,INK);at+=1u64;continue
+        }
+        if b==34u8||b==39u8{let end=quote_end(line,at);emit_span(mut out,line,at,end,NAVY);at=end;continue}
+        if b==35u8 {emit_span(mut out,line,at,line.len(),MUTED);break}
+        let end=at
+        while end<line.len() {
+            let c=line.byte(end)
+            if spaces(c)||c==91u8||c==93u8||c==123u8||c==125u8||c==44u8||c==58u8{break}
+            end+=1u64
+        }
+        if end==at{end=at+1u64}
+        let value=line[at..end].clone()
+        let lower=std.text.lower(value)
+        let numeric=true
+        for j in at..end {let c=line.byte(j);if !std.text.is_ascii_digit(c)&&c!=46u8&&c!=45u8&&c!=43u8{numeric=false}}
+        let color=if numeric||lower=="true"||lower=="false"||lower=="null"{BLUE}else{NAVY}
+        emit_span(mut out,line,at,end,color);at=end
+    }
+    out
+}

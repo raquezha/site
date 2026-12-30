@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <title>{{TITLE}}</title>
+    <meta name="description" content="{{DESCRIPTION}}" />
+    <link rel="canonical" href="{{CANONICAL}}" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+
+    <meta property="og:title" content="{{TITLE}}" />
+    <meta property="og:description" content="{{DESCRIPTION}}" />
+    <meta property="og:type" content="{{OG_TYPE}}" />
+    <meta property="og:url" content="{{CANONICAL}}" />
+    <meta property="og:site_name" content="Jan Celada" />
+    <meta property="og:locale" content="en_US" />
+
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:site" content="@raquezha" />
+    <meta name="twitter:creator" content="@raquezha" />
+    <meta name="twitter:title" content="{{TITLE}}" />
+    <meta name="twitter:description" content="{{DESCRIPTION}}" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,400..700;1,14..32,400..700&display=swap"
+    />
+    <link rel="stylesheet" href="/site.css" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="alternate" type="application/rss+xml" title="Jan Celada" href="/rss.xml" />
+    <script>
+      // Prevent entrance blur-cascade from doubling on MPA view-transitions or back/forward history
+      const navType = performance.getEntriesByType?.("navigation")?.[0]?.type;
+      if (navType === "back_forward") {
+        document.documentElement.classList.add("home-visited", "is-view-transition");
+      }
+      window.addEventListener("pagereveal", (e) => {
+        if (!e.viewTransition) return;
+        document.documentElement.classList.add("is-view-transition");
+        if (!window.navigation?.activation) return;
+        const fromUrl = window.navigation.activation.from?.url;
+        if (!fromUrl) return;
+        const fromPath = new URL(fromUrl).pathname;
+        const toPath = location.pathname;
+        if (fromPath.includes("/writing/") && toPath === "/") {
+          document.documentElement.classList.add("home-visited");
+          e.viewTransition.types.add("backward");
+        } else if (toPath.includes("/writing/")) {
+          e.viewTransition.types.add("forward");
+        }
+      });
+    </script>
+  </head>
+  <body class="{{BODY_CLASS}}">
+    <main class="container {{CONTAINER_CLASS}}">
+      {{CONTENT}}
+      {{FOOTER}}
+    </main>
+
+  </body>
+</html>

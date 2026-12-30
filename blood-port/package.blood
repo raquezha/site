@@ -1,0 +1,11 @@
+Package {
+  name: "bloodsite"
+  entry: "app.main"
+  caps: [.Fs, .Env, .Stdio]
+  deps: [
+    Dep { name: "md" },
+    Dep { name: "yaml" },
+    Dep { name: "html" },
+    Dep { name: "syntax" }
+  ]
+}
