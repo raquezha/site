@@ -12,7 +12,7 @@ trap 'rm -rf -- "$WORK"' EXIT
 # Copy current working sources, not only committed content. Never touch source dist.
 for p in src public media tests tokens astro.config.mjs package.json package-lock.json tsconfig.json;do cp -a "$ROOT/$p" "$WORK/";done
 cd "$ROOT"
-tar --exclude='blood-port/evidence*' --exclude='blood-port/extended-evidence' --exclude='blood-port/test-fixture/*.spec.ts' --exclude='blood-port/test-fixture/reference-snapshots' --exclude='blood-port/font-fixture' --exclude='blood-port/test-results' -cf - blood-port | tar -xf - -C "$WORK"
+tar --exclude='blood-port/evidence*' --exclude='blood-port/extended-evidence' --exclude='blood-port/test-fixture/*.spec.ts' --exclude='blood-port/test-fixture/reference-snapshots' --exclude='blood-port/test-results' -cf - blood-port | tar -xf - -C "$WORK"
 cd "$WORK"
 export ASTRO_TELEMETRY_DISABLED=1
 npm ci --no-audit --no-fund > "$OUT/npm-ci.log" 2>&1

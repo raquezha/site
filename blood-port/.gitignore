@@ -1,7 +1,6 @@
 evidence/
 evidence-v2/
 test-results/
-font-fixture/
 test-fixture/*.spec.ts
 evidence-v3/
 evidence-v4/
