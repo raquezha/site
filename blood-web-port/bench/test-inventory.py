@@ -1,5 +1,6 @@
 """Run against complete evidence. Never modify the originals."""
 import json
+import shutil
 from pathlib import Path
 import subprocess
 import sys
@@ -56,3 +57,16 @@ with TemporaryDirectory() as tmp:
     if not result.returncode or b'FileNotFoundError' not in result.stderr:
         raise RuntimeError(('missing image', result.stderr[-500:]))
     print('rejected missing image')
+    missing.symlink_to((browser/missing.name).resolve())
+    # An unpublished article has no generated page or article-frame evidence.
+    without_article = root/'site-without-article'
+    shutil.copytree(site, without_article, symlinks=True)
+    for directory in ('dist', 'blood-dist', 'web-dist'):
+        (without_article/directory/'writing/exploring-blood/index.html').unlink()
+    x['pages'] = [r for r in x['pages'] if r['route'] != '/writing/exploring-blood/']
+    x['articleFrames'] = []
+    (root/'browser-results.json').write_text(json.dumps(x))
+    result = subprocess.run([sys.executable, validator, without_article, root, root], capture_output=True)
+    if result.returncode:
+        raise RuntimeError(('article absent', result.stderr[-1000:]))
+    print('accepted absent article')
