@@ -64,8 +64,19 @@ try {
      const footer=await p.evaluate(()=>{const f=document.querySelector('.footer'),c=[...f.children].map(n=>n.getBoundingClientRect());return {count:c.length,location:f.querySelector(".footer-location").innerText.trim(),centers:c.map(r=>(r.top+r.bottom)/2),width:f.scrollWidth,available:f.clientWidth}})
      if(footer.location!==(width>=480?"Based in the Philippines with eight cats.":"Philippines · 8 cats") || footer.count!==3 || Math.max(...footer.centers)-Math.min(...footer.centers)>2 || footer.width>footer.available+1)throw Error('Homepage footer must remain one aligned line: '+JSON.stringify({name,width,footer}))
    }
+   if(route==='/writing/kitchen-sink/' && width===1440){
+     m.layoutDiagnostics=await p.evaluate(()=>({
+       height:document.documentElement.scrollHeight,
+       frames:[...document.querySelectorAll('iframe')].map(f=>({src:f.getAttribute('src'),loading:f.loading,rect:f.getBoundingClientRect().toJSON(),inlineHeight:f.style.height,documentReady:f.contentDocument?.readyState??null,documentHeight:f.contentDocument?.documentElement?.scrollHeight??null,svg:!!f.contentDocument?.querySelector('svg')})),
+       videos:[...document.querySelectorAll('video')].map(v=>({src:v.currentSrc,ready:v.readyState,width:v.videoWidth,height:v.videoHeight,rect:v.getBoundingClientRect().toJSON()})),
+       figures:[...document.querySelectorAll('main figure')].map(f=>({rect:f.getBoundingClientRect().toJSON(),html:f.outerHTML.slice(0,300)}))
+     }));
+   }
    const file='page-'+Buffer.from(route,'utf8').toString('hex')+'-'+width+'-'+name+'.png';
-   await p.screenshot({path:path.join(out,file),animations:'disabled'});records.pages.push({name,route,width,status:resp.status(),file,errors,...m});await c.close();
+   await p.screenshot({path:path.join(out,file),animations:'disabled'});
+   records.pages.push({name,route,width,status:resp.status(),file,errors,...m});
+   if(route==='/writing/kitchen-sink/' && width===1440) await p.screenshot({path:path.join(out,'diagnostic-full-'+name+'.png'),fullPage:true,animations:'disabled'});
+   await c.close();
  }
  await save();
  if (!pagesOnly) for(const width of [1440,390])for (const slug of videoRoutes)for(const [name,url] of variants){

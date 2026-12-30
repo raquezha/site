@@ -1,12 +1,12 @@
 name: Isolated parity timing
 on:
   push:
-    branches: [experiment/parallel-current]
+    branches: [experiment/ci-readiness]
 permissions:
   contents: read
 jobs:
   full:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 45
     outputs:
       inputs: ${{ steps.proof.outputs.inputs }}
@@ -54,7 +54,7 @@ jobs:
           path: ${{ runner.temp }}/blood-evidence
 
   browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 45
     outputs:
       inputs: ${{ steps.proof.outputs.inputs }}
@@ -69,13 +69,32 @@ jobs:
         with:
           path: ~/.npm
           key: current-parity-v1-${{ github.job }}-${{ hashFiles('package-lock.json') }}
+      - name: Test archive verification
+        run: python -m unittest discover -s .github/scripts -p test_apt_archive_cache.py
+      - name: Identify runner image
+        id: apt-scope
+        run: echo "image=${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        id: apt-cache
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/apt-deb-cache
+          key: readiness-apt-v1-${{ github.job }}-${{ runner.arch }}-${{ steps.apt-scope.outputs.image }}-${{ hashFiles('package-lock.json', '.github/scripts/apt-archive-cache.py', '.github/scripts/ensure-system-tools.sh') }}
       - name: Install verification tools
         run: |
-          sudo apt-get update
-          sudo apt-get install -y clang lld ffmpeg
+          if sudo apt-get update -o APT::Update::Error-Mode=any; then
+            python .github/scripts/apt-archive-cache.py restore "$RUNNER_TEMP/apt-deb-cache" || echo "Cache unavailable; use normal downloads."
+          else
+            sudo apt-get update
+          fi
+          bash .github/scripts/ensure-system-tools.sh parity index-ready
           python -m pip install pillow lxml
           npm ci --no-audit --no-fund
           npx playwright install --with-deps chromium
+      - name: Collect downloaded apt archives
+        if: steps.apt-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        run: python .github/scripts/apt-archive-cache.py collect "$RUNNER_TEMP/apt-deb-cache"
       - name: Install checksum-verified Blood compiler
         run: |
           blood-web-port/setup-toolchain.sh "$RUNNER_TEMP/blood-toolchain"
@@ -101,8 +120,16 @@ jobs:
           if-no-files-found: error
           path: ${{ runner.temp }}/blood-evidence
 
+      - name: Save downloaded apt archives after successful gate
+        if: success() && steps.apt-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/apt-deb-cache
+          key: readiness-apt-v1-${{ github.job }}-${{ runner.arch }}-${{ steps.apt-scope.outputs.image }}-${{ hashFiles('package-lock.json', '.github/scripts/apt-archive-cache.py', '.github/scripts/ensure-system-tools.sh') }}
+
   legacy:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 45
     outputs:
       inputs: ${{ steps.proof.outputs.inputs }}
@@ -117,13 +144,32 @@ jobs:
         with:
           path: ~/.npm
           key: current-parity-v1-${{ github.job }}-${{ hashFiles('package-lock.json') }}
+      - name: Test archive verification
+        run: python -m unittest discover -s .github/scripts -p test_apt_archive_cache.py
+      - name: Identify runner image
+        id: apt-scope
+        run: echo "image=${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        id: apt-cache
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/apt-deb-cache
+          key: readiness-apt-v1-${{ github.job }}-${{ runner.arch }}-${{ steps.apt-scope.outputs.image }}-${{ hashFiles('package-lock.json', '.github/scripts/apt-archive-cache.py', '.github/scripts/ensure-system-tools.sh') }}
       - name: Install verification tools
         run: |
-          sudo apt-get update
-          sudo apt-get install -y clang lld ffmpeg
+          if sudo apt-get update -o APT::Update::Error-Mode=any; then
+            python .github/scripts/apt-archive-cache.py restore "$RUNNER_TEMP/apt-deb-cache" || echo "Cache unavailable; use normal downloads."
+          else
+            sudo apt-get update
+          fi
+          bash .github/scripts/ensure-system-tools.sh parity index-ready
           python -m pip install pillow lxml
           npm ci --no-audit --no-fund
           npx playwright install --with-deps chromium
+      - name: Collect downloaded apt archives
+        if: steps.apt-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        run: python .github/scripts/apt-archive-cache.py collect "$RUNNER_TEMP/apt-deb-cache"
       - name: Install checksum-verified Blood compiler
         run: |
           blood-web-port/setup-toolchain.sh "$RUNNER_TEMP/blood-toolchain"
@@ -149,10 +195,18 @@ jobs:
           if-no-files-found: error
           path: ${{ runner.temp }}/blood-evidence
 
+      - name: Save downloaded apt archives after successful gate
+        if: success() && steps.apt-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/apt-deb-cache
+          key: readiness-apt-v1-${{ github.job }}-${{ runner.arch }}-${{ steps.apt-scope.outputs.image }}-${{ hashFiles('package-lock.json', '.github/scripts/apt-archive-cache.py', '.github/scripts/ensure-system-tools.sh') }}
+
   candidate:
     if: always()
     needs: [browser, legacy]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v4
       - run: python3 blood-web-port/bench/test-timing-jobs.py
