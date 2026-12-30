@@ -33,7 +33,7 @@ python blood-port/compare-pixels.py blood-port/evidence-v3
 CHROMIUM=/path/to/chromium blood-port/run-tests.sh
 ```
 
-The font fixture loads the same Google Fonts Inter v21 CSS and 14 WOFF2 subsets for both variants; the expected hashes are in `font-fixture.sha256`. The test-only route fixture also prevents analytics requests. Screenshots are taken at device scale 1 with reduced motion. The existing Playwright tests are copied verbatim except for the fixture import (same assertions). The static test server serves the existing 404 document with a 404 status.
+The test-only font fixture vendors the previously verified Google Fonts Inter v21 CSS and 14 WOFF2 subsets, with the SIL Open Font License in `font-fixture/OFL.txt`. The original hashes in `font-fixture.sha256` are unchanged; the gate verifies them offline so upstream CSS negotiation or font revisions cannot change the visual comparison. Production font loading is unchanged. The test-only route fixture also prevents analytics requests. Screenshots are taken at device scale 1 with reduced motion. The existing Playwright tests are copied verbatim except for the fixture import (same assertions). The static test server serves the existing 404 document with a 404 status.
 
 ## Measured results (2026-12-28)
 

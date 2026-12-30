@@ -34,7 +34,19 @@ for key,v in groups(x['pages'],['route','width']).items():
   for f in ('height','headings','links','overflow','status','inter'):assert a[f]==b[f],(key,name,f)
   assert not b['overflow'] and b['inter'] and not b['errors'] and all(i[1]for i in b['images']), (key,name)
   pct,exact=pix(evidence,a['file'],b['file']);assert pct<=2,(key,name,pct);pages.append({'key':key,'variant':name,'diff_pct':pct,'pixel_exact':exact})
-assert len(pages)==(len(paths(roots[0]))*3*2),len(pages)
+# HTML copied from public/ is an asset, not a generated page route.
+# Public assets are already checked byte-for-byte above; embedded scenes
+# have their own exact state coverage below. Require every generated page
+# at every width, not only the aggregate count.
+public_html=set(paths(site/'public'))
+generated_html=set(paths(roots[0]))-public_html
+def route_for_html(file):
+ return '/'+file.removesuffix('index.html') if file.endswith('/index.html') or file=='index.html' else '/'+file
+expected={(route_for_html(f),w) for f in generated_html for w in (1440,390,320)}
+observed=[(r.split('#',1)[0],w) for r,w in groups(x['pages'],['route','width'])]
+assert len(observed)==len(set(observed)),observed
+assert set(observed)==expected,{'missing':sorted(expected-set(observed)),'unexpected':sorted(set(observed)-expected)}
+assert len(pages)==len(expected)*2,len(pages)
 out['pages']=pages
 for kind,fields in [('videos',['slug','idx','width']),('scenes',['scene','width'])]:
  samples=[]
