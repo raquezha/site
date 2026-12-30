@@ -20,10 +20,25 @@ blood-web-port/compile.sh web "$WORK/web-site" >"$OUT/web-compile.log" 2>&1
 "$WORK/web-site" "$WORK" "$WORK/web-dist"
 python blood-web-port/check-payload.py web-dist >"$OUT/payload-budget.json"
 python blood-web-port/test-payload.py web-dist >"$OUT/payload-tests.log" 2>&1
+stage=${2:-full}
+case "$stage" in full|browser|legacy) ;; *) exit 2 ;; esac
+# Compare the complete inputs to both jobs, including generated output.
+if [[ "$stage" != full ]]; then
+  {
+    git -C "$ROOT" rev-parse HEAD HEAD^{tree}
+    node --version
+    "$BLOOD" --version
+    "$CHROMIUM" --version
+    find dist blood-dist web-dist -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum
+  } > "$OUT/inputs.txt"
+fi
 for candidate in blood-dist web-dist;do python blood-port/check-code-colors.py dist "$candidate" >"$OUT/$candidate-code.json";done
+if [[ "$stage" != browser ]]; then
 python blood-port/run-future-corpus.py "$WORK/native-site" "$OUT/future-native"
 python blood-port/run-future-corpus.py "$WORK/web-site" "$OUT/future-web"
+fi
 bash blood-port/fetch-font-fixture.sh >"$OUT/fonts.log"
+if [[ "$stage" != legacy ]]; then
 python blood-web-port/bench/serve-range.py 4321 dist >"$OUT/astro-server.log" 2>&1 & A=$!
 python blood-web-port/bench/serve-range.py 4322 blood-dist >"$OUT/native-server.log" 2>&1 & B=$!
 python blood-web-port/bench/serve-range.py 4323 web-dist >"$OUT/web-server.log" 2>&1 & C=$!
@@ -33,9 +48,16 @@ node blood-web-port/bench/mobile-navigation.mjs "$OUT/mobile-navigation"
 node blood-web-port/bench/css-motion.mjs "$OUT/css"
 python blood-web-port/bench/check-three-way.py "$WORK" "$OUT/browser" "$OUT/css" >"$OUT/three-way.json"
 kill "$A" "$B" "$C";wait "$A" "$B" "$C" 2>/dev/null || true;A=;B=;C=
+fi
+if [[ "$stage" != browser ]]; then
 # Re-run the existing site's original 29 tests for the web candidate.
 mv blood-dist native-dist;ln -s web-dist blood-dist
 bash blood-port/run-tests.sh >"$OUT/original-layout.log" 2>&1
 EXTENDED_EVIDENCE="$OUT/interiors" CLIPBOARD_REPORT="$OUT/clipboard.json" SNAPSHOT_EVIDENCE="$OUT/snapshots" bash blood-port/run-extended-tests.sh >"$OUT/original-extended.log" 2>&1
+fi
+if [[ "$stage" != full ]]; then
+  echo "Completed $stage only"
+  exit 0
+fi
 [[ "${BENCHMARK:-0}" != 1 ]] || python blood-web-port/bench/build.py "$WORK" "$WORK/native-site" "$WORK/web-site" "$OUT/build-benchmark"
 echo "Three-way regression gate passed. No publishing performed."
