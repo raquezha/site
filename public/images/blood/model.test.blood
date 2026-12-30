@@ -1,0 +1,73 @@
+namespace payments
+
+@derive(Copy, Eq, Hash)
+struct Ledger {
+    sent: bool = false, undone: bool = false, paid: bool = false, lunch: bool = false,
+    reserve: i64 = 250000, remaining: i64 = 715100
+}
+@derive(Copy, Eq)
+enum Action { Pay, Retry, Undo, Lunch }
+struct Scenario { broken_retry: bool = false, stale_retry: bool = false }
+
+impl verify.Model<Ledger, Action> for Scenario {
+    fn init(_m: Self, mut out: Vec<Ledger>) { out.push(Ledger {}) }
+    fn actions(_m: Self, s: Ledger, mut out: Vec<Action>) {
+        out.push(.Pay)
+        if s.sent { out.push(.Retry) }
+        if s.paid { out.push(.Undo) }
+        if !s.lunch { out.push(.Lunch) }
+    }
+    fn step(m: Self, s: Ledger, a: Action) -> Option<Ledger> {
+        match a {
+            .Pay => .Some(Ledger { sent: true, undone: false, paid: true, reserve: 0, ..s }),
+            .Undo => .Some(Ledger { undone: true, paid: false, reserve: 250000, ..s }),
+            .Lunch => .Some(Ledger { lunch: true, remaining: s.remaining - 18000, ..s }),
+            .Retry => if m.broken_retry && s.paid && s.remaining >= 250000 {
+                .Some(Ledger { remaining: s.remaining - 250000, ..s })
+            } else if m.stale_retry && s.undone {
+                .Some(Ledger { paid: true, reserve: 0, ..s })
+            } else { .Some(s) }
+        }
+    }
+    fn check(_m: Self, s: Ledger, mut broken: Vec<verify.FailureId>) {
+        let expected: i64 = if s.lunch { 697100 } else { 715100 }
+        if s.remaining != expected {
+            broken.push(verify.FailureId.invariant("spending", .Custom("duplicate debit")))
+        }
+        if s.undone && s.paid {
+            broken.push(verify.FailureId.invariant("undo", .Custom("stale retry")))
+        }
+        let reserved: i64 = if s.paid { 0 } else { 250000 }
+        if s.reserve != reserved {
+            broken.push(verify.FailureId.invariant("bill", .Custom("wrong reserve")))
+        }
+    }
+}
+
+test "only lunch changes spending" {
+    let sp = verify.spec<Scenario, Ledger, Action>(Scenario {})
+    let graph = sp.explore(verify.ExploreOptions {})
+    assert graph.states_len() == 6
+}
+
+test "catch a duplicate debit" {
+    let sp = verify.spec<Scenario, Ledger, Action>(Scenario { broken_retry: true })
+    let result = sp.try_explore(verify.ExploreOptions {})
+    let .Violated { id, witness, .. } = result.verdict else { assert false; return }
+    assert id.op == "spending"
+    let .Trace { steps, .. } = witness else { assert false; return }
+    assert steps.len() == 2
+    assert steps[0] == Action.Pay
+    assert steps[1] == Action.Retry
+}
+test "catch a stale retry after undo" {
+    let sp = verify.spec<Scenario, Ledger, Action>(Scenario { stale_retry: true })
+    let result = sp.try_explore(verify.ExploreOptions {})
+    let .Violated { id, witness, .. } = result.verdict else { assert false; return }
+    assert id.op == "undo"
+    let .Trace { steps, .. } = witness else { assert false; return }
+    assert steps.len() == 3
+    assert steps[0] == Action.Pay
+    assert steps[1] == Action.Undo
+    assert steps[2] == Action.Retry
+}

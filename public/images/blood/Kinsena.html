@@ -1,0 +1,68 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kinsena • Practice payday</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111119;color:#f9f7ff;font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums;--muted:#b9b6ca;--hi:#c99bff;--line:#373644;color-scheme:dark}
+header,main{max-width:940px;margin:auto;padding:20px 24px}header,.row,nav,.actions{display:flex;align-items:center;gap:12px}header{border-bottom:1px solid var(--line)}.grow{flex:1}.logo{background:#ccffcc;border-radius:9px;padding:5px 8px;color:#152519;font-weight:900;font-size:17px}.brand{font-size:21px;letter-spacing:-1px}small,p,.muted{color:var(--muted)}small{display:block;font-size:13px}
+button,input,select{font:inherit;border:1px solid var(--line);background:#222230;padding:10px 15px;border-radius:11px;color:inherit}button{cursor:pointer;font-weight:600}button:hover{filter:brightness(1.18)}.primary,button.on{background:var(--hi);color:#241035;border-color:transparent}.ghost,nav button{background:transparent;color:var(--muted);border-color:transparent}nav{margin:5px 0 24px;gap:4px}h1,h2,h3,p{margin:0 0 12px}h1{font-size:clamp(32px,5.3vw,49px);letter-spacing:-.055em;line-height:1.12}h2{font-size:23px;letter-spacing:-.04em}h3{font-size:16px}article,dialog{border:1px solid var(--line);border-radius:20px;background:#1d1d2a;padding:24px}article{margin-bottom:16px}
+.grid{display:grid;grid-template-columns:1.07fr 1fr;gap:20px}.hero{background:linear-gradient(125deg,#322746,#212233)}.kicker{font-size:11px;letter-spacing:1.6px;text-transform:uppercase;font-weight:700;color:#dabaff;margin-bottom:12px}
+.row{padding:13px 0}.row+.row{border-top:1px solid var(--line)}.tile{background:#353345;width:36px;flex:none;text-align:center;line-height:36px;border-radius:11px;color:#ddc4ff;font-weight:bold}.track{height:9px;overflow:hidden;background:#464257;display:flex;border-radius:12px;margin:23px 0 12px}.track i{background:var(--hi)}.track i+i{background:#78dfb1}.mint{color:#89efc2}.wide{width:100%;margin-top:16px}.actions{justify-content:space-between;flex-wrap:wrap}.name{overflow-wrap:anywhere}#entry{max-width:510px;margin:7vh auto}#entry h1{margin:20px 0}dialog{width:min(92vw,410px);color:inherit}dialog::backdrop{background:#090914c9}label,input,select{display:block;width:100%}label{margin:14px 0;color:var(--muted)}input,select{margin-top:5px;background:#15151e;color:white}footer{text-align:center;padding:12px 10px 32px;color:var(--muted);font-size:12px}
+@media(max-width:740px){.grid{display:block}main,header{padding:14px}article{padding:18px}header{gap:8px}button{padding:9px 11px;font-size:14px}nav button{flex:1}.brand{font-size:18px}.actions{gap:6px}#entry{margin:3vh auto}}
+</style>
+<header><span class="logo">15</span><b class="brand">Kinsena</b><small class="grow">Demo</small><span id="controls"></span></header>
+<main id="app"></main>
+<dialog id="modal"><form id="form">
+<h2>Add an expense</h2><small>July 19 · Sample spending budget</small>
+<label>Amount in pesos<input id="amount" inputmode="decimal" pattern="[0-9]{1,7}([.][0-9]{1,2})?" placeholder="180.00" required autofocus></label>
+<label>Category<select id="category"><option>Food</option><option>Transport</option><option>Shopping</option><option>Entertainment</option><option>Other</option></select></label>
+<label>Merchant (optional)<input id="merchant" maxlength="40" placeholder="Coffee shop"></label>
+<div class="actions"><button type="button" onclick="modal.close()">Cancel</button><button class="primary">Save expense</button></div></form></dialog>
+<footer id="foot"></footer>
+<script>
+const sample=[['Netflix','Entertainment',54900,18],['Dinner','Food',85000,18],['Gasoline','Transport',150000,17],['Shopee','Shopping',120000,17],['Lunch','Food',25000,16],['Grab','Transport',32000,16],['Coffee','Food',18000,16]];
+let entries=[],paid=false,page='Login',checked=false;
+const cash=n=>new Intl.NumberFormat('en-PH',{style:'currency',currency:'PHP'}).format(n/100);
+const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+function reset(p='Payday'){entries=sample.slice();paid=false;checked=false;show(p)}
+function row(title,detail,value,tag='•'){return '<div class="row"><span class="tile">'+tag+'</span><div class="grow name"><b>'+esc(title)+'</b><small>'+esc(detail)+'</small></div><b>'+cash(value)+'</b></div>'}
+function btn(label,p){return '<button class="'+(page===p?'on':'')+'" onclick="show(\''+p+'\')">'+label+'</button>'}
+let engine;
+try{engine=new WebAssembly.Instance(new WebAssembly.Module(Uint8Array.from(atob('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'),c=>c.charCodeAt(0)))).exports.daily}catch{}
+function daily(n){return engine?Number(engine(BigInt(n),12n)):Math.max(0,Math.floor(n/12))}
+function show(p){
+page=p;
+foot.textContent='July 19 simulation · '+(engine?'Daily allowance calculated in Blood / WebAssembly':'JavaScript fallback')+' · Refresh to reset';
+controls.innerHTML=p==='Login'?'':'<button class="ghost" onclick="reset()">Reset</button><button onclick="reset(\'Login\')">Exit</button>';
+if(p==='Login'){app.innerHTML=`<article id="entry" class="hero"><div class="kicker">Interactive demo • July 19</div><h1>Where did my paycheck go?</h1><p>Try four days in the life of a ₱50,000 paycheck. Pay an electricity bill, log lunch, and see what changes before July 31.</p>
+<div class="row"><span class="tile">ML</span><div><b>Mika Luna</b><small>Fictional account · Sample data only</small></div></div>
+<button class="wide primary" onclick="reset()">Sign in as Mika →</button>
+<button class="wide" onclick="reset('Spending')">Jump to spending</button>
+<small style="margin-top:18px">No credentials required. Changes stay in this tab until you exit or reload.</small></article>`;return}
+let spent=entries.reduce((a,e)=>a+e[2],0),left=1200000-spent;
+let html='<nav>'+['Payday','Spending','Updates'].map(x=>btn(x,x)).join('')+'</nav>';
+if(p==='Payday')html+=`<div class="grid"><section><article class="hero"><div class="kicker">July 15 · Salary received</div><h1>₱50,000.00</h1><div class="track"><i style="width:70%"></i><i style="width:24%"></i></div><div class="actions"><small>70% allocated</small><small class="mint">24% spending</small><small>6% buffer</small></div></article>
+<article><h2>Your plan</h2>${row('Bills & savings','Includes reserved payments',3500000,'1')}${row('Spending budget','July 15 – 30',1200000,'2')}${row('Buffer','Unassigned',300000,'3')}<button class="wide primary" onclick="show('Spending')">View spending →</button></article></section>
+<article><div class="kicker">Payday checklist</div><h2>${paid?'All six items complete':'One payment left'}</h2>
+${row('Meralco',paid?'Paid from reserve':'Reserved · Due July 20',250000,paid?'✓':'M')}
+<button class="wide" style="margin:0 0 15px" onclick="paid=!paid;show(page)">${paid?'Undo payment':'Mark Meralco paid'}</button>
+<small>Already set aside. Paying this bill leaves your spending balance at ${cash(left)}.</small>
+${[['Rent',12000],['BDO credit card',8000],['Internet',1500],['Emergency fund',10000],['Mobile plan',1000]].map(([n,a])=>row(n,'Completed',a*100,'✓')).join('')}</article></div>`;
+if(p==='Spending'){
+let cats={};for(let e of entries)cats[e[1]]=(cats[e[1]]||0)+e[2];
+html+=`<div class="grid"><section><article class="hero"><div class="kicker">July 15 – 30 · ${left<0?'Over budget':'Remaining'}</div><h1>${cash(Math.abs(left))}</h1><div class="actions"><b class="mint">${cash(daily(left))} / day</b><small>12 days left</small></div><div class="track"><i style="width:${Math.min(100,spent/12000)}%"></i></div>
+<small>${cash(spent)} spent of ₱12,000.00</small>
+<button class="primary wide" onclick="window.form.reset();modal.showModal()">+ Add expense</button></article>
+<article><h2>By category</h2>${Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([n,v])=>row(n,Math.round(v/spent*100)+'% of spending',v,n[0])).join('')}</article></section>
+<article><h2>Activity</h2><small>Daily spending and bills paid from reserves</small>
+${entries.filter(e=>e[3]===19).map(([n,c,v,d])=>row(n,c+' · July '+d,v,'−')).join('')}
+${entries.length>sample.length?'<button onclick="entries.shift();show(page)">Undo last expense</button>':''}
+${paid?row('Meralco','July 19 · From reserves',250000,'✓'):''}
+${sample.map(([n,c,v,d])=>row(n,c+' · July '+d,v,'−')).join('')}</article></div>`}
+if(p==='Updates')html+=`<article><div class="kicker">Update preview · Simulated releases</div><h2>Software updates</h2><p>This preview uses fictional version numbers. It never contacts an update service or installs software.</p><button class="primary" onclick="checked=true;show(page)">Check for updates</button>${checked?'<div role="status"><br><h3>Desktop app · 1.0 → 1.1 available</h3><p>On macOS and Linux AppImage, the app would verify a signed download before restarting.</p><h3>Connected server · 1.0 → 1.2 available</h3><p>The server administrator manages this upgrade. Your desktop installation stays separate.</p><h3>Web app · New interface ready</h3><p>After the server upgrades, save your work and reload the browser.</p></div>':''}</article>`;
+app.innerHTML=html;
+}
+form.onsubmit=e=>{e.preventDefault();let [a,b='']=amount.value.split('.'),v=Number(a)*100+Number(b.padEnd(2,'0'));if(!Number.isSafeInteger(v)||v<=0){amount.setCustomValidity('Use a positive amount.');amount.reportValidity();return}
+entries.unshift([merchant.value.trim()||category.value,category.value,v,19]);modal.close();show('Spending')};
+amount.oninput=()=>amount.setCustomValidity('');
+reset('Login');
+</script></html>
