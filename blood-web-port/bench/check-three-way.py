@@ -1,5 +1,5 @@
 """Fail-closed three-way output, screenshot, media and animation parity checks."""
-import sys,json,collections,hashlib,re,xml.etree.ElementTree as ET
+import sys,json,collections,hashlib,xml.etree.ElementTree as ET
 from pathlib import Path
 from PIL import Image,ImageChops
 site=Path(sys.argv[1]);evidence=Path(sys.argv[2]);css=Path(sys.argv[3])
@@ -115,7 +115,7 @@ for route, resource_cap, html_cap, js_cap, transfer_cap in (
         b=median(r[metric] for r in runs['blood-web'])
         assert b<=max(a*2,a+500), (route,metric,a,b)
 for record in x['pages']:
- route = re.sub(r'[^a-zA-Z0-9]+', '-', record['route'])
+ route = record['route'].encode('utf-8').hex()
  assert record['file'] == f"page-{route}-{record['width']}-{record['name']}.png", record
 pages=[]
 for key,v in groups(x['pages'],['route','width']).items():

@@ -39,6 +39,16 @@ with TemporaryDirectory() as tmp:
             first = x[kind][0]
             x[kind] = [r for r in x[kind] if any(r[k] != first[k] for k in fields)]
         reject(kind+' group', remove_group)
+    # These routes collided under the former punctuation-stripping filenames.
+    def collision(x, c):
+        first = dict(x['pages'][0])
+        second = dict(first)
+        first['route'], second['route'] = '/writing/a-b/', '/writing/a_b/'
+        first['file'] = f"page-{second['route'].encode('utf-8').hex()}-{first['width']}-{first['name']}.png"
+        second['file'] = f"page-{first['route'].encode('utf-8').hex()}-{second['width']}-{second['name']}.png"
+        assert first['file'] != second['file']
+        x['pages'].extend([first, second])
+    reject('colliding route screenshot swap', collision)
     reject('page wrong image', lambda x,c: x['pages'][0].update(file=x['pages'][1]['file']))
     reject('page duplicate image', lambda x,c: x['pages'][1].update(file=x['pages'][0]['file']))
     reject('all',lambda x,c:(x.update(videos=[],scenes=[]),c.clear()))
