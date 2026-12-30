@@ -11,7 +11,7 @@ Blood is an open-source systems language from [Anomaly](https://github.com/anoma
 
 I already had two things I could experiment with: [Kinsena](https://github.com/raquezha/kinsena)<img src="/doodle-kinsena.svg" width="18" height="18" alt="" aria-hidden="true" class="inline-doodle" style="margin-inline: 0;" />, my payday checklist written in Rust<img src="/doodle-rust.svg" width="18" height="18" alt="" aria-hidden="true" class="inline-doodle" style="margin-inline: 0;" />, and [this site](https://raquezha.net/)<img src="/doodle-website.svg" width="18" height="18" alt="" aria-hidden="true" class="inline-doodle" style="margin-inline: 0;" />. I didn't want to put a production app behind a compiler, a UI toolkit, and a deployment process I was still learning.
 
-I wanted to see if I could rebuild this site in Blood <span class="mark-circle">without changing what you see</span>. The [Kitchen Sink article](/writing/kitchen-sink/) was my test.
+I wanted to see if I could rebuild this site in Blood without changing what you see. The [Kitchen Sink article](/writing/kitchen-sink/) was my test.
 
 ## Blood to WebAssembly
 
