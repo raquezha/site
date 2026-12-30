@@ -479,6 +479,11 @@ body {
 }
 .is-home .footer { flex-wrap: nowrap; }
 .is-home .footer .footer-location, .is-home .footer .footer-cat-slot { flex: 0 0 auto; white-space: nowrap; }
+.is-home .footer .footer-location-expanded { display: none; }
+@media (min-width: 480px) {
+  .is-home .footer .footer-location-compact { display: none; }
+  .is-home .footer .footer-location-expanded { display: inline; }
+}
 .is-home .footer .blood-signature {
   display: inline-flex;
   align-items: center;
