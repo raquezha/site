@@ -4,22 +4,25 @@ import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {fixtureRoutes} from '../../blood-port/font-routes.mjs';
+import {articleFramePaths,verifyArticleFrames} from './article-frames.mjs';
 const out=path.resolve(process.argv[2]??'three-way-browser');
 await fs.mkdir(out,{recursive:true});
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM,headless:true,args:['--no-sandbox']});
 const variants=[['astro','http://127.0.0.1:4321'],['native','http://127.0.0.1:4322'],['blood-web','http://127.0.0.1:4323']];
 const published=(await fs.readdir('dist/writing',{withFileTypes:true})).filter(x=>x.isDirectory()).map(x=>x.name);
-const videoRoutes=[], sceneSet=new Set();
+const videoRoutes=[], sceneSet=new Set(), articleScenes=new Set();
 for(const slug of published){
  const data=await fs.readFile(path.join('dist/writing',slug,'index.html'),'utf8');
  if(/<video\b/i.test(data))videoRoutes.push(slug);
  for(const match of data.matchAll(/<iframe\b[^>]*\bsrc="([^"]+)"/gi)){
   const src=match[1];
   if(/^\/writing\/kitchen-sink\/iframe\/?#/.test(src))sceneSet.add(src.split('#')[1]);
+  else if(slug==='exploring-blood' && articleFramePaths.has(src)) articleScenes.add(src);
   else throw Error('New iframe requires a deterministic test fixture: '+src);
  }
 }
 const scenes=[...sceneSet].sort();
+if(articleScenes.size && articleScenes.size!==articleFramePaths.size)throw Error('Incomplete Blood article iframe coverage');
 const frameCache=new Map;
 function frameTimes(src){
  const u=new URL(src);if(u.hostname!=='127.0.0.1')throw Error('Remote video needs a pinned fixture: '+src);
@@ -30,7 +33,7 @@ function frameTimes(src){
   const times=probe.frames.map(x=>Number(x.best_effort_timestamp_time));if(!times.length||times.some(x=>!Number.isFinite(x)))throw Error('Missing video timestamps: '+file);frameCache.set(file,times);
  }return frameCache.get(file);
 }
-const records={videos:[],scenes:[],loads:[],pages:[]};
+const records={videos:[],scenes:[],loads:[],pages:[],articleFrames:[]};
 const pagesOnly=process.argv.includes('--pages-only');
 const mediaOnly=process.argv.includes('--media-only');
 const save=async()=>fs.writeFile(path.join(out,'browser-results.json'),JSON.stringify(records,null,2));
@@ -80,6 +83,12 @@ try {
     await save();
    }
    await c.close();
+ }
+ if(!pagesOnly && articleScenes.size)for(const width of [1440,390,320])for(const [name,url] of variants){
+  const c=await context(width),p=await c.newPage();
+  await p.goto(url+'/writing/exploring-blood/',{waitUntil:'load'});
+  records.articleFrames.push(...await verifyArticleFrames(p,width,name,out));
+  await c.close();await save();
  }
  // Deterministic RAF timeline: real DOM and IntersectionObserver, explicit 60Hz callbacks; compare frame 0–4 and later steps.
  if (!pagesOnly) for(const width of [1440,390])for(const scene of scenes)for(const [name,url] of variants){

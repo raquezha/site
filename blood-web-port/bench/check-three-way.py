@@ -49,6 +49,15 @@ for kind,fields in [('videos',['slug','idx','width']),('scenes',['scene','width'
     assert av['frame']==bv['frame'];pct,exact=pix(evidence,av['file'],bv['file']);assert pct<=2,(key,n,pct)
     samples.append({'key':key,'variant':n,'frame':av['frame'],'diff_pct':pct,'pixel_exact':exact})
  out[kind]=samples
+article_frames=[]
+for key,v in groups(x.get('articleFrames',[]),['scene','state','width']).items():
+ for n in names[1:]:
+  a,b=v['astro'],v[n]
+  assert a['observed']==b['observed'],(key,n,a['observed'],b['observed'])
+  pct,exact=pix(evidence,a['file'],b['file']);assert pct<=2,(key,n,pct)
+  article_frames.append({'key':key,'variant':n,'diff_pct':pct,'pixel_exact':exact})
+if (roots[0]/'writing/exploring-blood/index.html').is_file():assert len(article_frames)==10*3*2,len(article_frames)
+out['articleFrames']=article_frames
 motion=[]
 for key,v in groups(json.loads((css/'css-motion.json').read_text()),['width']).items():
  assert v['astro']['count']>0
