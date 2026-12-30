@@ -33,9 +33,26 @@ with TemporaryDirectory() as tmp:
         reject(key+' duplicate',lambda x,c: records(x,c).append(records(x,c)[0]))
         reject(key+' variant',lambda x,c: records(x,c)[0].update(name='stale'))
         reject(key+' sample',lambda x,c: records(x,c)[0]['files' if key=='css' else 'samples'].pop())
+    for kind, fields in [('videos', ('slug', 'idx', 'width')), ('scenes', ('scene', 'width'))]:
+        def remove_group(x, c):
+            first = x[kind][0]
+            x[kind] = [r for r in x[kind] if any(r[k] != first[k] for k in fields)]
+        reject(kind+' group', remove_group)
+    reject('page wrong image', lambda x,c: x['pages'][0].update(file=x['pages'][1]['file']))
+    reject('page duplicate image', lambda x,c: x['pages'][1].update(file=x['pages'][0]['file']))
     reject('all',lambda x,c:(x.update(videos=[],scenes=[]),c.clear()))
     reject('video timestamp',lambda x,c:x['videos'][0]['samples'][0].update(requested=-1))
     reject('css timestamp',lambda x,c:c[0]['files'][0].update(t=-1))
     reject('scene identity',lambda x,c:x['scenes'][0].update(scene='stale'))
     reject('article state',lambda x,c:x['articleFrames'][0].update(state='stale'))
     reject('load trials',lambda x,c:x['loads'].clear())
+    x = json.loads((browser/'browser-results.json').read_text())
+    c = json.loads((css/'css-motion.json').read_text())
+    (root/'browser-results.json').write_text(json.dumps(x))
+    (root/'css-motion.json').write_text(json.dumps(c))
+    missing = root/x['videos'][0]['samples'][0]['file']
+    missing.unlink()
+    result = subprocess.run([sys.executable, validator, site, root, root], capture_output=True)
+    if not result.returncode or b'FileNotFoundError' not in result.stderr:
+        raise RuntimeError(('missing image', result.stderr[-500:]))
+    print('rejected missing image')
