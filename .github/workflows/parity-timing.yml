@@ -11,6 +11,7 @@ jobs:
     outputs:
       inputs: ${{ steps.proof.outputs.inputs }}
       artifact: ${{ steps.upload.outputs.artifact-id }}
+      manifest: ${{ steps.proof.outputs.manifest }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -38,7 +39,9 @@ jobs:
         run: blood-web-port/run-gate.sh "$RUNNER_TEMP/blood-evidence" full
       - id: proof
         run: |
+          python3 blood-web-port/bench/evidence-manifest.py create "$RUNNER_TEMP/blood-evidence"
           cd "$RUNNER_TEMP/blood-evidence"
+          echo "manifest=$(sha256sum evidence-manifest.json | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
           if [[ full != legacy ]]; then jq .summary three-way.json; fi
           if [[ full != full ]]; then echo "inputs=$(sha256sum inputs.txt | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/upload-artifact@v4
@@ -56,6 +59,7 @@ jobs:
     outputs:
       inputs: ${{ steps.proof.outputs.inputs }}
       artifact: ${{ steps.upload.outputs.artifact-id }}
+      manifest: ${{ steps.proof.outputs.manifest }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -83,7 +87,9 @@ jobs:
         run: blood-web-port/run-gate.sh "$RUNNER_TEMP/blood-evidence" browser
       - id: proof
         run: |
+          python3 blood-web-port/bench/evidence-manifest.py create "$RUNNER_TEMP/blood-evidence"
           cd "$RUNNER_TEMP/blood-evidence"
+          echo "manifest=$(sha256sum evidence-manifest.json | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
           if [[ browser != legacy ]]; then jq .summary three-way.json; fi
           if [[ browser != full ]]; then echo "inputs=$(sha256sum inputs.txt | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/upload-artifact@v4
@@ -101,6 +107,7 @@ jobs:
     outputs:
       inputs: ${{ steps.proof.outputs.inputs }}
       artifact: ${{ steps.upload.outputs.artifact-id }}
+      manifest: ${{ steps.proof.outputs.manifest }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -128,7 +135,9 @@ jobs:
         run: blood-web-port/run-gate.sh "$RUNNER_TEMP/blood-evidence" legacy
       - id: proof
         run: |
+          python3 blood-web-port/bench/evidence-manifest.py create "$RUNNER_TEMP/blood-evidence"
           cd "$RUNNER_TEMP/blood-evidence"
+          echo "manifest=$(sha256sum evidence-manifest.json | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
           if [[ legacy != legacy ]]; then jq .summary three-way.json; fi
           if [[ legacy != full ]]; then echo "inputs=$(sha256sum inputs.txt | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/upload-artifact@v4
@@ -147,6 +156,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 blood-web-port/bench/test-timing-jobs.py
+      - run: python3 blood-web-port/bench/test-evidence-manifest.py
       - name: Require both successful jobs and matching inputs
         env:
           NEEDS: ${{ toJSON(needs) }}
@@ -155,7 +165,26 @@ jobs:
             keys == ["browser","legacy"] and
             all(.[]; .result == "success" and
               (.outputs.artifact | test("^[0-9]+$")) and
-              (.outputs.inputs | test("^[a-f0-9]{64}$"))) and
+              (.outputs.inputs | test("^[a-f0-9]{64}$")) and
+              (.outputs.manifest | test("^[a-f0-9]{64}$"))) and
             .browser.outputs.inputs == .legacy.outputs.inputs and
             .browser.outputs.artifact != .legacy.outputs.artifact
           '
+
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ needs.browser.outputs.artifact }}
+          path: evidence/browser
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ needs.legacy.outputs.artifact }}
+          path: evidence/legacy
+      - name: Verify downloaded evidence
+        env:
+          BROWSER_MANIFEST: ${{ needs.browser.outputs.manifest }}
+          LEGACY_MANIFEST: ${{ needs.legacy.outputs.manifest }}
+        run: |
+          echo "$BROWSER_MANIFEST  evidence/browser/evidence-manifest.json" | sha256sum -c
+          echo "$LEGACY_MANIFEST  evidence/legacy/evidence-manifest.json" | sha256sum -c
+          python3 blood-web-port/bench/evidence-manifest.py verify evidence/browser
+          python3 blood-web-port/bench/evidence-manifest.py verify evidence/legacy
