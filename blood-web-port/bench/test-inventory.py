@@ -1,0 +1,41 @@
+"""Run against complete evidence. Never modify the originals."""
+import json
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+site, browser, css = map(Path, sys.argv[1:])
+validator = Path(__file__).with_name('check-three-way.py')
+with TemporaryDirectory() as tmp:
+    root = Path(tmp)
+    for folder in [browser, css]:
+        for p in folder.glob('*.png'):
+            (root/p.name).symlink_to(p.resolve())
+    def reject(case, mutate):
+        x = json.loads((browser/'browser-results.json').read_text())
+        c = json.loads((css/'css-motion.json').read_text())
+        mutate(x, c)
+        (root/'browser-results.json').write_text(json.dumps(x))
+        (root/'css-motion.json').write_text(json.dumps(c))
+        result = subprocess.run([sys.executable, validator, site, root, root], capture_output=True)
+        if not result.returncode or b'AssertionError' not in result.stderr:
+            raise RuntimeError((case, result.stderr[-500:]))
+        print('rejected', case)
+    for key in ['videos','scenes','css']:
+        def records(x,c):
+            return c if key=='css' else x[key]
+        def drop(x,c):
+            rows=records(x,c)
+            rows[:]=[r for r in rows if r['width']!=rows[0]['width']]
+        reject(key+' width',drop)
+        reject(key+' empty',lambda x,c: records(x,c).clear())
+        reject(key+' duplicate',lambda x,c: records(x,c).append(records(x,c)[0]))
+        reject(key+' variant',lambda x,c: records(x,c)[0].update(name='stale'))
+        reject(key+' sample',lambda x,c: records(x,c)[0]['files' if key=='css' else 'samples'].pop())
+    reject('all',lambda x,c:(x.update(videos=[],scenes=[]),c.clear()))
+    reject('video timestamp',lambda x,c:x['videos'][0]['samples'][0].update(requested=-1))
+    reject('css timestamp',lambda x,c:c[0]['files'][0].update(t=-1))
+    reject('scene identity',lambda x,c:x['scenes'][0].update(scene='stale'))
+    reject('article state',lambda x,c:x['articleFrames'][0].update(state='stale'))
+    reject('load trials',lambda x,c:x['loads'].clear())
