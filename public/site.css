@@ -1542,3 +1542,34 @@ body.is-post::before {
  .article .bench-best{animation:bench-mark .45s .6s both}
 @keyframes bench-mark{from{background-size:0% 100%}to{background-size:calc(100% - .34em) 100%}}
 @media(prefers-reduced-motion:reduce){.article .bench-best{animation:none}}
+
+/* IDE split source and preview (Kitchen Sink specimen) */
+#svg-studio-window { gap:0; color:#dfe1e5; border:1px solid #4b4d50; border-radius:9px; overflow:hidden; background:#2b2b2b; font-size:12px; line-height:1.45; }
+#svg-studio-window .svgstudio-title { position:relative; display:flex; align-items:center; justify-content:center; background:#3c3f41; border-bottom:1px solid #505255; min-height:29px; font-weight:500; font-size:11px; }
+#svg-studio-window .svgstudio-lights { display:flex; flex-shrink:0; gap:5px; position:absolute; left:10px; top:9px; }
+#svg-studio-window .svgstudio-lights i { width:9px; height:9px; border-radius:50%; display:block; border:1px solid #0002; }
+#svg-studio-window .svgstudio-toolbar { display:flex; align-items:center; min-height:27px; gap:7px; padding:0 7px 0 0; background:#2b2d30; border-bottom:1px solid #42454a; font-size:10.5px; white-space:nowrap; overflow-x:auto; }
+#svg-studio-window .svgstudio-tabs, #svg-studio-window .svgstudio-brand, #svg-studio-window .svgstudio-actions { display:flex; align-items:center; gap:5px; white-space:nowrap; line-height:1; }
+#svg-studio-window .svgstudio-tabs img, #svg-studio-window .svgstudio-brand img, #svg-studio-window .svgstudio-actions img { display:block; margin:0!important; border:0; border-radius:0; background:transparent; width:13px; height:13px; flex-shrink:0; }
+#svg-studio-window .svgstudio-actions { gap:8px; font-size:10px; color:#a8adb5; padding-left:2px; }
+#svg-studio-window .svgstudio-active-tab { background:#1e1f22; border-bottom:2px solid #5485de; align-self:stretch; padding:0 9px; min-height:27px; font-weight:500; }
+#svg-studio-window .svgstudio-viewmodes { display:flex; align-items:center; gap:3px; margin-left:auto; color:#afb1b7; white-space:nowrap; border-left:1px solid #484a4e; padding-left:7px; }
+#svg-studio-window .svgstudio-glyph { display:grid; place-items:center; width:22px; height:21px; border-radius:3px; flex:none; }
+#svg-studio-window .svgstudio-glyph svg { width:15px; height:15px; display:block; }
+#svg-studio-window .svgstudio-viewmodes .svgstudio-selected { background:#4b4d51; color:#e4e6ea; }
+#svg-studio-window .svgstudio-split { display:grid; grid-template-columns:minmax(0,1.65fr) minmax(0,1fr); }
+#svg-studio-window .svgstudio-code { min-width:0; background:#2b2b2b; border-right:1px solid #45474a; }
+#svg-studio-window pre[data-language="xml"] { margin:0; border-radius:0; background:#2b2b2b!important; color:#a9b7c6!important; }
+#svg-studio-window pre[data-language="xml"] .line::before { color:#888b8d; }
+#svg-studio-window pre[data-language="xml"] span[style="color:#24292E"] { color:#a9b7c6!important; }
+#svg-studio-window pre[data-language="xml"] span[style="color:#22863A"] { color:#e8bf6a!important; }
+#svg-studio-window pre[data-language="xml"] span[style="color:#6F42C1"] { color:#bababa!important; }
+#svg-studio-window pre[data-language="xml"] span[style="color:#032F62"] { color:#8ebf86!important; }
+#svg-studio-window .code-copy-btn { background:#2b2b2b; box-shadow:-8px 0 8px #2b2b2b,10px 0 0 #2b2b2b; color:#a9b7c6; }
+#svg-studio-window .code-copy-btn:hover { background:#3c3f41; color:#fff; }
+#svg-studio-window .svgstudio-preview { min-width:0; display:flex; flex-direction:column; background:#1e1f22; }
+#svg-studio-window .svgstudio-preview-label { display:flex; justify-content:space-between; padding:6px 10px; font-size:10px; border-bottom:1px solid #42454a; color:#a9adb5; }
+#svg-studio-window .svgstudio-canvas { display:grid; place-items:center; min-height:110px; flex:1; padding:13px; }
+#svg-studio-window .svgstudio-board { display:grid; place-items:center; width:100px; height:100px; max-width:100%; border:1px solid #55575b; background:repeating-conic-gradient(#fff 0 25%,#e9ebe6 0 50%) 0 0/12px 12px; }
+#svg-studio-window .svgstudio-board svg { width:70%; height:auto; display:block; }
+@media(max-width:500px) { #svg-studio-window .svgstudio-split { grid-template-columns:minmax(0,1fr); } #svg-studio-window .svgstudio-code { border-right:0; border-bottom:1px solid #45474a; } #svg-studio-window .svgstudio-board { width:85px;height:85px; } }

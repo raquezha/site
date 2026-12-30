@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" width="18" height="18" fill="none" aria-hidden="true">
+<title>Hand-drawn iOS</title>
+<desc>Original hand-lettered iOS label, not an official Apple badge.</desc>
+<path d="M5 2.4q4.9-.5 9.9.1 2.5.5 2.7 3.2l-.1 8.7q-.2 2.9-3.2 3.1l-9-.1Q2.6 17.2 2.5 14L2.3 6.1q.1-3.1 2.7-3.7z" fill="#f7f7f7" stroke="#96928f" stroke-width=".9" stroke-linejoin="round"/>
+<g stroke="#292a2d" stroke-width="1.05" stroke-linecap="round" stroke-linejoin="round">
+<path d="M5.4 9v4"/>
+<path d="M9.2 7.6c-2.9-.1-3 5.4-.1 5.6 3.1.1 3.2-5.5.1-5.6z"/>
+<path d="M15.1 8.1c-3-1.1-3.7 1.5-1.7 2.2 2.6.8 2 3.3-.9 2.7"/>
+</g>
+<circle cx="5.4" cy="7.5" r=".62" fill="#292a2d"/>
+</svg>

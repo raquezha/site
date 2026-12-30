@@ -218,8 +218,9 @@ priv fn highlight_code(markup: str) -> str {
                 out.push(highlight_shell(line))
             } else if lang=="yaml" || lang=="yml" {
                 out.push(highlight_yaml(line,mut yaml_block))
-            } else if lang=="kotlin" && line.trim().starts_with("package ") {
-                let split=(line.find("package") ?? 0u64)+7u64
+            } else if lang=="kotlin" && (line.trim().starts_with("package ") || line.trim().starts_with("import ")) {
+                let keyword=if line.trim().starts_with("package ") {"package"}else{"import"}
+                let split=(line.find(keyword) ?? 0u64)+keyword.len()
                 emit_span(mut out,line,0u64,split,RED)
                 emit_span(mut out,line,split,line.len(),PURPLE)
             } else {
@@ -245,6 +246,13 @@ priv fn highlight_code(markup: str) -> str {
                     if lang=="kotlin" {
                         if token=="true" || token=="false" || token=="null" {color=BLUE}
                         if span.tone is .Property || span.tone is .Parameter {color=INK}
+                        // Kotlin trailing-lambda calls are function names even without parentheses.
+                        if identifier && color==INK && tail.starts_with("{") {color=PURPLE}
+                        // In a qualified access, receivers and referenced members are ordinary
+                        // identifiers; the final member is a function only when invoked.
+                        if identifier && (span.tone is .Type || span.tone is .Function) &&
+                            (tail.starts_with(".") || (before.ends_with(".") && !tail.starts_with("(") && !tail.starts_with("{"))) {color=INK}
+                        if token=="?" {color=INK}
                     }
                     if lang=="rust" {
                         if token==":"{color=RED}
