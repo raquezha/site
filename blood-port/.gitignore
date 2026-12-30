@@ -1,0 +1,12 @@
+evidence/
+evidence-v2/
+test-results/
+font-fixture/
+test-fixture/*.spec.ts
+evidence-v3/
+evidence-v4/
+evidence-v5/
+test-fixture/reference-snapshots/
+extended-evidence/
+__pycache__/
+*.pyc

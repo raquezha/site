@@ -1,0 +1,290 @@
+namespace app
+
+priv const SITE: str = "https://raquezha.net"
+priv const TITLE: str = "Jan Celada"
+priv const DESC: str = "Jan Celada (raquezha), software engineer building Android apps since 2015. Kotlin, Jetpack Compose, Kotlin Multiplatform, mobile CI/CD, developer tooling, and AI transformation."
+
+priv struct Post {
+    id: str,
+    title: str,
+    short_title: str,
+    description: str,
+    rss_description: Option<str>,
+    date: str,
+    slug: str,
+    section: str,
+    format: str,
+    body: str,
+}
+
+// Validate known Astro frontmatter fields before any publication decision.
+// An invalid draft marker must never behave as "published".
+priv fn field(doc: yaml.Doc, root: yaml.NodeId, key: str) -> Option<str> fails {std.Malformed} {
+    let .Some(id)=doc.get(root,key) else {return .None}
+    if !(doc.kind(id) is .Scalar) || doc.is_null(id) || doc.as_bool(id).is_some() || doc.as_i64(id).is_some() || doc.as_f64(id).is_some() {
+        fail std.Malformed {at:0u64}
+    }
+    let value=doc.as_str(id) ?? fail std.Malformed {at:0u64}
+    .Some(value)
+}
+priv fn safe_slug(slug:str)->bool {
+    if slug.is_empty() || slug=="." || slug.contains("..") {return false}
+    for i in 0u64..slug.len() {
+        let b=slug.byte(i)
+        if !std.text.is_ascii_alnum(b) && b!=45u8 && b!=95u8 && b!=46u8 {return false}
+    }
+    true
+}
+priv fn valid_date(s:str)->bool {
+    if s.len()!=10u64 {return false}
+    for i in 0u64..10u64 {
+        if i==4u64 || i==7u64 {if s.byte(i)!=45u8{return false}}
+        else if !std.text.is_ascii_digit(s.byte(i)){return false}
+    }
+    true
+}
+priv fn read_post(file: str, id: str) -> Option<Post> needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, yaml.Error, std.NotFound } {
+    let raw=std.sys.Fs.read_text(file)?
+    let source=raw.replace("\r\n","\n").replace("\r","\n")
+    if source.starts_with("\u{FEFF}") {source=source[3..source.len()].clone()}
+    if !source.starts_with("---\n"){fail std.Malformed {at:0u64}}
+    let end=source.find_from("\n---\n",4u64) ?? (if source.ends_with("\n---"){source.len()-4u64}else{fail std.Malformed {at:0u64}})
+    let yaml_opts=yaml.Options.default()
+    yaml_opts.allow_duplicate_keys=false
+    yaml_opts.validate_aliases=true
+    let doc=yaml.parse_with(source[4..end],yaml_opts)?
+    let root=doc.root_id() ?? fail std.Malformed {at:0u64}
+    if !(doc.kind(root) is .Map) {fail std.Malformed {at:0u64}}
+    let title=field(doc,root,"title")? ?? fail std.Malformed {at:0u64}
+    if title.is_empty(){fail std.Malformed {at:0u64}}
+    let short_title=field(doc,root,"shortTitle")? ?? title.clone()
+    let description=field(doc,root,"description")?
+    let status=std.text.lower(field(doc,root,"status")? ?? "")
+    let date_value=field(doc,root,"date")?
+    let created_value=field(doc,root,"created")?
+    if date_value is .Some(d){if !valid_date(d){fail std.Malformed {at:0u64}};let _=std.time.parse_date(d)?}
+    if created_value is .Some(d){if !valid_date(d){fail std.Malformed {at:0u64}};let _=std.time.parse_date(d)?}
+    let date=date_value ?? (created_value ?? fail std.Malformed {at:0u64})
+    let section=field(doc,root,"section")? ?? "writing"
+    if section!="writing" && section!="personal"{fail std.Malformed{at:0u64}}
+    let format=field(doc,root,"format")? ?? "prose"
+    if format!="prose" && format!="poetry"{fail std.Malformed{at:0u64}}
+    let draft=false
+    if doc.get(root,"draft") is .Some(node) {draft=doc.as_bool(node) ?? fail std.Malformed {at:0u64}}
+    let route=field(doc,root,"routeOverride")? ?? ""
+    let parts=id.split("/")
+    let leaf=parts[parts.len()-1u64].clone()
+    let slug=if route.is_empty(){leaf[0..leaf.len()-3u64].clone().replace("_","-")}else{
+        let r=if route.starts_with("/writing/"){route[9..route.len()].clone()}else{route.clone()}
+        if r.ends_with("/"){r[0..r.len()-1u64].clone()}else{r}
+    }
+    if !safe_slug(slug){fail std.Malformed{at:0u64}}
+    if status=="draft" || draft{return .None}
+    let body_start=std.num.min(end+5u64,source.len())
+    .Some(Post{
+        id:id.clone(),title:title.clone(),short_title,
+        description: description.clone() ?? DESC.clone(),rss_description:description,
+        date,slug,section,format,body:source[body_start..source.len()].clone()
+    })
+}
+
+priv fn read_posts(base: str, dir: str, mut out: Vec<Post>) needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.Malformed, yaml.Error, std.NotFound } {
+    for entry in std.sys.Fs.list(dir)? {
+        let path = std.path.join(dir,entry.name)
+        if entry.kind is .Dir {
+            read_posts(base,path,mut out)?
+        } else if entry.kind is .File && entry.name.ends_with(".md") {
+            let id = std.path.relative(base,path)
+            let result=try {read_post(path,id)?} catch {
+                std.Malformed {..} => {std.sys.Stdio.eprintln("Invalid article frontmatter or route: $id");fail std.Malformed{at:0u64}},
+                err => fail err,
+            }
+            if result is .Some(post) {out.push(move post)}
+        }
+    }
+}
+
+priv fn copy_tree(from: str, to: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+    std.sys.Fs.make_dir_all(to)?
+    for entry in std.sys.Fs.list(from)? {
+        let src = std.path.join(from,entry.name)
+        let dst = std.path.join(to,entry.name)
+        if entry.kind is .Dir {
+            copy_tree(src,dst)?
+        } else if entry.kind is .File {
+            let _ = std.sys.Fs.copy_file(src,dst)?
+        }
+    }
+}
+
+priv fn template(root: str, name: str) -> str needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    std.sys.Fs.read_text(std.path.join(root,"blood-port/templates/$name"))?
+}
+// Substitute only tokens in the template, never reinterpret article/frontmatter text.
+priv fn render_slots(layout:str,values:Map<str,str>)->str{
+    let out=""
+    let at=0u64
+    while at<layout.len(){
+        let hit=layout.find_from("{{",at) ?? layout.len()
+        out.push(layout[at..hit]);if hit==layout.len(){break}
+        let end=layout.find_from("}}",hit+2u64) ?? layout.len()
+        if end==layout.len(){out.push(layout[hit..end]);break}
+        let key=layout[hit+2u64..end].clone()
+        if values.lookup(key) is .Some(value){out.push(value)}else{out.push(layout[hit..end+2u64])}
+        at=end+2u64
+    }
+    out
+}
+priv fn page(root: str, title: str, desc: str, path: str, content: str, home: bool) -> str needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let t=if home {TITLE.clone()}else{"$title · $TITLE"}
+    let footer=if home {template(root,"footer.html")?}else{""}
+    let values=Map.new<str,str>()
+    values.insert("TITLE",html.escape_attr(t))
+    values.insert("DESCRIPTION",html.escape_attr(desc))
+    values.insert("CANONICAL","$SITE$path")
+    values.insert("OG_TYPE",if home{"website"}else{"article"})
+    values.insert("BODY_CLASS",if home{"is-home"}else{"is-post"})
+    values.insert("CONTAINER_CLASS",if home{"container--home"}else{"container--post"})
+    values.insert("FOOTER",footer)
+    values.insert("CONTENT",content.clone())
+    render_slots(template(root,"layout.html")?,values)
+}
+
+priv fn rows(posts: Vec<Post>, section: str, heading: str, offset: u64) -> (str,u64) {
+    let id = std.text.lower(heading)
+    let out = ""
+    let count = 0u64
+    let last_year = ""
+    for p in posts {
+        if p.section != section { continue }
+        let year = p.date[0..4].clone()
+        let day_month = p.date[5..10].clone().replace("-","/")
+        let show = year != last_year
+        let year_text = if show { year.clone() } else { "" }
+        let hidden = if show { "false" } else { "true" }
+        let title_attr = if p.short_title != p.title { " title=\"${html.escape_attr(p.title)}\"" } else { "" }
+        let stagger = count+offset
+        let short = html.escape_text(p.short_title)
+        out.push("<li style=\"--stagger: $stagger\"><a href=\"/writing/${p.slug}\"$title_attr><span class=\"post-year\" aria-hidden=\"$hidden\">$year_text</span><span class=\"title\">$short</span><time class=\"post-date\" datetime=\"${p.date}\" data-date=\"${p.date}\">$day_month</time></a></li>")
+        last_year = year
+        count += 1u64
+    }
+    if count == 0 { return ("",0u64) }
+    ("<section class=\"writing\" aria-labelledby=\"section-$id\"><h2 id=\"section-$id\">$heading</h2><ul role=\"list\">$out</ul></section>",count)
+}
+
+priv fn long_date(date: str) -> str fails { std.Malformed } {
+    let d = std.time.parse_date(date)?
+    let month = std.time.month_long(d.month)
+    let day = d.day.to_u64()
+    "$month $day, ${d.year}"
+}
+
+priv fn rfc_date(date: str) -> str fails { std.Malformed } {
+    let d = std.time.parse_date(date)?
+    let week = std.time.weekday_short(std.time.weekday(d))
+    let month = std.time.month_short(d.month)
+    "$week, ${date[8..10]} $month ${d.year} 00:00:00 GMT"
+}
+
+priv fn article(root: str, p: Post) -> str needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let body = smart_text(normalize_headings(highlight_code(article_markdown(p.body))))
+    let toc_rows = ""
+    let count = 0u64
+    // Only headings actually rendered by Blood are eligible. Raw HTML and code do not become links.
+    let chunks = body.split("<h2 id=\"")
+    for idx in 1u64..chunks.len() {
+        let part = chunks[idx]
+        let fields = part.split("\">")
+        if fields.len() < 2u64 { continue }
+        let label = fields[1].split("</h2>")
+        if label.len() < 2u64 { continue }
+        let slug = fields[0]
+        let text = strip_tags(label[0])
+        let active = if count == 0 { " is-active" } else { "" }
+        toc_rows.push("<li><a href=\"#$slug\" class=\"post-toc-link$active\" data-toc-slug=\"$slug\">$text</a></li>")
+        count += 1u64
+    }
+    let toc = if count >= 3u64 {
+        let back = template(root,"back.html")?.replace("{{VARIANT}}","toc")
+        let short = html.escape_text(p.short_title)
+        "<aside class=\"post-toc\" aria-label=\"On this page\">$back<a href=\"#\" class=\"post-toc-post-title\" aria-hidden=\"true\" tabindex=\"-1\">$short</a><nav aria-label=\"Table of contents\"><ul>$toc_rows</ul></nav></aside>"
+    } else { "" }
+    let modifier = if count >= 3u64 { " post-layout--with-toc" } else { "" }
+    let format = if p.format == "poetry" { " post--poetry" } else { "" }
+    let back = template(root,"back.html")?.replace("{{VARIANT}}","main")
+    let title = html.escape_text(p.title)
+    let date = long_date(p.date)?
+    let scripts = template(root,"post-scripts.html")?
+    let body=body.replace(" data-blood-raw-heading=\"\"","")
+    "<div class=\"post-layout$modifier\">$toc<div class=\"post-main\">$back<article class=\"article post$format\"><header><h1>$title</h1><time class=\"article-date\" datetime=\"${p.date}\" data-date=\"${p.date}\">$date</time></header>$body</article></div></div>$scripts"
+}
+
+priv fn rss(posts: Vec<Post>) -> str fails { std.Malformed } {
+    let desc = html.escape_text(DESC)
+    let out = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><rss version=\"2.0\"><channel><title>$TITLE</title><description>$desc</description><link>$SITE/</link>"
+    for p in posts {
+        let title = html.escape_text(p.title)
+        let description = if p.rss_description is .Some(d) { if d.is_empty(){""}else{"<description>${html.escape_text(d)}</description>"} } else { "" }
+        let date = rfc_date(p.date)?
+        let link = "$SITE/writing/${p.slug}/"
+        out.push("<item><title>$title</title><link>$link</link><guid isPermaLink=\"true\">$link</guid>$description<pubDate>$date</pubDate></item>")
+    }
+    out.push("</channel></rss>")
+    out
+}
+
+priv fn generate(root: str,out: str) needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.Malformed, yaml.Error, std.NotFound } {
+    let posts = Vec.new<Post>()
+    let content = std.path.join(root,"src/content/writing")
+    read_posts(content,content,mut posts)?
+    posts.sort_by(|a: Post,b: Post| -> std.Ordering {
+        let order = std.text.cmp(b.date,a.date)
+        if order is .Equal { std.text.cmp(a.id,b.id) } else { order }
+    })
+    // Validate all destinations and reject stale build outputs before writing files.
+    let slugs=Set.new<str>()
+    for p in posts {
+        if slugs.contains(p.slug) {std.sys.Stdio.eprintln("Duplicate published route: ${p.slug}");fail std.Malformed {at:0u64}}
+        slugs.insert(p.slug.clone())
+    }
+    if std.sys.Fs.exists(out)? {
+        if !std.sys.Fs.list(out)?.is_empty() {std.sys.Stdio.eprintln("Output directory is not empty; refusing stale publication.");fail std.Malformed {at:0u64}}
+    }
+    copy_tree(std.path.join(root,"public"),out)?
+    let (writing,count) = rows(posts,"writing","Writing",0u64)
+    let (personal,_) = rows(posts,"personal","Personal",count)
+    let home = template(root,"home.html")?
+    home.push(writing)
+    home.push(personal)
+    std.sys.write_text(std.path.join(out,"index.html"),page(root,TITLE,DESC,"/",home,true)?)?
+    let missing = template(root,"404.html")?.replace("{{BACK}}",template(root,"back.html")?.replace("{{VARIANT}}","main"))
+    std.sys.write_text(std.path.join(out,"404.html"),page(root,"404","Page not found.","/404",missing,false)?)?
+    let routes = Vec.new<str>()
+    routes.push("$SITE/")
+    for p in posts {
+        let dir = std.path.join(out,"writing/${p.slug}")
+        std.sys.Fs.make_dir_all(dir)?
+        let link = "/writing/${p.slug}/"
+        std.sys.write_text(std.path.join(dir,"index.html"),page(root,p.title,p.description,link,article(root,p)?,false)?)?
+        routes.push("$SITE$link")
+    }
+    let iframe = std.path.join(out,"writing/kitchen-sink/iframe")
+    std.sys.Fs.make_dir_all(iframe)?
+    std.sys.write_text(std.path.join(iframe,"index.html"),template(root,"iframe.html")?)?
+    std.sys.write_text(std.path.join(out,"iframe-scenes.js"),template(root,"iframe-scenes.js")?)?
+    std.sys.write_text(std.path.join(out,"rss.xml"),rss(posts)?)?
+    routes.sort_by(|a:str,b:str|->std.Ordering { std.text.cmp(a,b) })
+    let sitemap = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">"
+    for route in routes { sitemap.push("<url><loc>$route</loc></url>") }
+    sitemap.push("</urlset>")
+    std.sys.write_text(std.path.join(out,"sitemap-0.xml"),sitemap)?
+    std.sys.write_text(std.path.join(out,"sitemap-index.xml"),"<?xml version=\"1.0\" encoding=\"UTF-8\"?><sitemapindex xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\"><sitemap><loc>$SITE/sitemap-0.xml</loc></sitemap></sitemapindex>")?
+    std.sys.Stdio.write_out("Generated home, ${posts.len()} articles, 404, iframe, RSS and sitemap.\n")?
+}
+
+pub fn main() needs { std.sys.Fs, std.sys.Env, std.sys.Stdio } fails { std.sys.IoError, std.Malformed, yaml.Error, std.NotFound } {
+    let args = std.os.args()
+    if args.len() != 2u64 { std.sys.Stdio.write_out("Usage: bloodsite <site-root> <output-dir>\n")?; fail std.Malformed {at:0u64} }
+    generate(args[0],args[1])?
+}

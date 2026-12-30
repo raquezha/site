@@ -1,0 +1,147 @@
+  <template id="code-copy-tpl">
+    <svg class="icon-copy" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+    </svg>
+    <svg class="icon-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <polyline points="20 6 9 17 4 12"></polyline>
+    </svg>
+  </template>
+  <script>
+    (() => {
+      function initTocScrollSpy() {
+        const links = Array.from(document.querySelectorAll(".post-toc-link"));
+        if (!links.length) return;
+        const targets = links
+          .map((link) => document.getElementById(link.getAttribute("data-toc-slug") || ""))
+          .filter(Boolean);
+        if (!targets.length) return;
+
+        const setActive = (id) => {
+          for (const link of links) {
+            link.classList.toggle("is-active", link.getAttribute("data-toc-slug") === id);
+          }
+        };
+
+        const syncScrollActive = () => {
+          if (window.scrollY < 40) {
+            setActive(targets[0].id);
+            return;
+          }
+          if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 8) {
+            setActive(targets[targets.length - 1].id);
+            return;
+          }
+          let current = targets[0].id;
+          for (const target of targets) {
+            if (target.getBoundingClientRect().top <= 140) current = target.id;
+          }
+          setActive(current);
+        };
+
+        window.addEventListener("scroll", syncScrollActive, { passive: true });
+        window.addEventListener("resize", syncScrollActive, { passive: true });
+        syncScrollActive();
+
+        const tocTitle = document.querySelector(".post-toc-post-title");
+        const postH1 = document.querySelector(".post > header h1");
+        if (!tocTitle || !postH1) return;
+
+        tocTitle.addEventListener("click", (e) => {
+          e.preventDefault();
+          const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          window.scrollTo({ top: 0, behavior: reduced ? "instant" : "smooth" });
+        });
+        const titleObserver = new IntersectionObserver(
+          ([entry]) => {
+            const scrolledPast = !entry.isIntersecting && entry.boundingClientRect.top < 0;
+            if (!scrolledPast && document.activeElement === tocTitle) {
+              const backLink = document.querySelector(".post-toc .back-link");
+              if (backLink instanceof HTMLElement) {
+                backLink.focus({ preventScroll: true });
+              } else {
+                tocTitle.blur();
+              }
+            }
+            tocTitle.classList.toggle("is-visible", scrolledPast);
+            tocTitle.setAttribute("aria-hidden", String(!scrolledPast));
+            tocTitle.setAttribute("tabindex", scrolledPast ? "0" : "-1");
+          },
+          { threshold: 0 }
+        );
+        titleObserver.observe(postH1);
+      }
+
+      function initCodeCopyButtons() {
+        const tpl = document.getElementById("code-copy-tpl");
+        if (!(tpl instanceof HTMLTemplateElement)) return;
+        for (const pre of document.querySelectorAll(".article pre")) {
+          const code = pre.querySelector("code");
+          if (!code || pre.querySelector(".code-copy-btn")) continue;
+          if (!code.hasAttribute("tabindex")) {
+            code.setAttribute("tabindex", "0");
+            code.setAttribute("role", "region");
+            code.setAttribute("aria-label", "Code snippet");
+          }
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "code-copy-btn";
+          btn.setAttribute("aria-label", "Copy code");
+          btn.appendChild(tpl.content.cloneNode(true));
+          let timer;
+          btn.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard?.writeText(code.innerText);
+            } catch {}
+            btn.classList.add("is-copied");
+            btn.setAttribute("aria-label", "Copied");
+            clearTimeout(timer);
+            timer = setTimeout(() => {
+              btn.classList.remove("is-copied");
+              btn.setAttribute("aria-label", "Copy code");
+            }, 1500);
+          });
+          pre.appendChild(btn);
+        }
+      }
+
+      initTocScrollSpy();
+      initCodeCopyButtons();
+      initSceneIframes();
+    })();
+
+    function initSceneIframes() {
+      const frames = Array.from(document.querySelectorAll("iframe.scene-iframe"));
+      if (!frames.length) return;
+
+      const onMessage = (event) => {
+        if (event.data?.type !== "iframe-resized") return;
+        const height = Number(event.data.height);
+        if (!Number.isFinite(height) || height <= 0) return;
+        for (const frame of frames) {
+          if (frame.contentWindow === event.source) {
+            frame.style.height = `${Math.ceil(height)}px`;
+            break;
+          }
+        }
+      };
+      window.addEventListener("message", onMessage);
+
+      for (const frame of frames) {
+        const ping = () => {
+          try {
+            frame.contentWindow?.postMessage({ type: "iframe-child-init" }, "*");
+          } catch {}
+        };
+        if (frame.contentDocument?.readyState === "complete") ping();
+        frame.addEventListener("load", ping);
+        // Retry a few times in case the child boots after load.
+        let attempts = 0;
+        const retry = window.setInterval(() => {
+          ping();
+          attempts += 1;
+          if (attempts > 8) window.clearInterval(retry);
+        }, 120);
+      }
+    }
+  </script>

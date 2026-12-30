@@ -17,23 +17,28 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "24"
           cache: npm
-      - name: Install dependencies
-        run: npm ci
-      - name: Sync Astro types
-        run: npx astro sync
-      - name: Typecheck
-        run: npx tsc --noEmit
-      - name: Build static site
-        run: npm run build
-      - name: Verify tokens & static output
-        run: npx playwright test tests/tokens.spec.ts
+      - name: Install compiler prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld
+          npm ci --no-audit --no-fund
+      - name: Install checksum-verified Blood compiler
+        run: |
+          blood-web-port/setup-toolchain.sh "$RUNNER_TEMP/blood-toolchain"
+          echo "BLOOD=$RUNNER_TEMP/blood-toolchain/blood" >> "$GITHUB_ENV"
+      - name: Build static site with Blood-web
+        run: blood-web-port/build.sh "$PWD/dist"
+      - name: Verify tokens and static output
+        run: npx playwright test --config playwright.production.config.ts
+      - name: Check site output
+        run: python blood-web-port/check-production.py dist
       - name: Upload Pages artifact
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v3

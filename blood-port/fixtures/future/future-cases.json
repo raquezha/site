@@ -1,0 +1,141 @@
+[
+  {
+    "id": "heading-collision",
+    "body": "## Example\n\n## Example-1\n\n## Example\n\n## Héllo 123 & 𐐀 🤔\n\n## 数字 １２３\n\nHeading links [first](#example)."
+  },
+  {
+    "id": "inline-escaping",
+    "body": "Escaped \\[^note] must stay literal. Real [^note].\n\nEscaped backtick \\a and inline `... 'quote' [^note]`.\n\n[^note]: A note."
+  },
+  {
+    "id": "fenced-tilde",
+    "body": "~~~text\n[^fake]: Not a note.\n[^real]\n~~~\n\nA real note[^real].\n\n[^real]: Real text."
+  },
+  {
+    "id": "fenced-indented",
+    "body": "   ```text\n[^fake]: Keep it in the code.\n   ```\n\nA real note[^real].\n\n[^real]: Real text."
+  },
+  {
+    "id": "footnote-case",
+    "body": "First [^Word]. Second [^word].\n\n[^WORD]: Footnote label case."
+  },
+  {
+    "id": "footnote-duplicates",
+    "body": "A [^x].\n\n[^x]: First note.\n\n[^x]: Second note."
+  },
+  {
+    "id": "links-punctuation",
+    "body": "https://example.com/a_(b) https://example.com/one). https://example.com/two, https://example.com/?a=1&b=2.\n\nwww.example.com and hello@example.com."
+  },
+  {
+    "id": "strikethrough",
+    "body": "~one~ ~~two~~ **bold** *italic*\n\n- [x] task\n- ordinary\n  - [ ] nested task\n\n| A | B |\n| :--- | ---: |\n| x | y |"
+  },
+  {
+    "id": "smart-typography",
+    "body": "He said \"hello\". 'Single quote.' It's fine... 1--2 and 1---2.\n\n`'literal' ... --`\n\nApostrophe: '90s. Unicode café."
+  },
+  {
+    "id": "raw-html",
+    "body": "<div class=\"callout\" data-note=\"[^a]\">\nExact <strong>HTML</strong> and [^a].\n</div>\n\nActual [^a].\n\n[^a]: Footnote."
+  },
+  {
+    "id": "fence-longer",
+    "body": "````text\n```\n[^fake]: inside fence\n````\n\nAfter [^real].\n\n[^real]: Footnote."
+  },
+  {
+    "id": "poetry",
+    "section": "personal",
+    "format": "poetry",
+    "body": "First line  \nSecond line\nThird line.\n\nNew stanza."
+  },
+  {
+    "id": "year-boundary",
+    "date": "2025-12-31",
+    "body": "A year boundary."
+  },
+  {
+    "id": "created-only",
+    "created": "2026-12-02",
+    "omit_date": true,
+    "body": "Created field fallback."
+  },
+  {
+    "id": "both-dates",
+    "date": "2026-12-03",
+    "created": "2026-12-27",
+    "body": "Date wins over created."
+  },
+  {
+    "id": "unicode-content",
+    "body": "Filipino: Kumusta? 日本語。 Filipino ₱ 595.91, café, emoji 🤔.\n\n## 日本語 café\n\nText."
+  },
+  {
+    "id": "empty-body",
+    "body": ""
+  },
+  {
+    "id": "markup-title",
+    "title": "Future \"quoted\" & <tag>",
+    "shortTitle": "Short & \"quoted\"",
+    "description": "A <b>description</b> & quotes",
+    "body": "Meta escaping."
+  },
+  {
+    "id": "route-override",
+    "routeOverride": "/writing/explicit-route/",
+    "body": "Route normalization."
+  },
+  {
+    "id": "draft-flag",
+    "draft": true,
+    "body": "DO NOT PUBLISH DRAFT FLAG"
+  },
+  {
+    "id": "draft-status",
+    "status": "DRAFT",
+    "body": "DO NOT PUBLISH DRAFT STATUS"
+  },
+  {
+    "id": "crlf",
+    "crlf": true,
+    "body": "Windows newlines.\n\nSecond paragraph."
+  },
+  {
+    "id": "unknown-code",
+    "body": "```mystery-language\nunknown syntax\n```"
+  },
+  {
+    "id": "code-empty",
+    "body": "```text\n\n```\n\n```text\né 日本語 & <tag>\n```"
+  },
+  {
+    "id": "multiline-note-block",
+    "body": "Note [^n].\n\n[^n]: First paragraph.\n\n    > Quoted note\n\n    - Item one\n    - Item two"
+  },
+  {
+    "id": "template-placeholders",
+    "title": "Literal {{CONTENT}} and {{FOOTER}}",
+    "description": "Literal {{TITLE}} and {{OG_TYPE}}",
+    "body": "The literal marker {{CONTENT}} must survive."
+  },
+  {
+    "id": "empty-optional",
+    "title": "Empty optional fields",
+    "shortTitle": "",
+    "description": "",
+    "body": "Empty description and short title."
+  },
+  {
+    "id": "two-headings",
+    "body": "## One\n\nText\n\n## Two"
+  },
+  {
+    "id": "raw-heading",
+    "body": "<h2 id=\"custom-raw\">Raw heading</h2>\n\n## Markdown one\n\n## Markdown two\n\n## Markdown three"
+  },
+  {
+    "id": "unnamed-code",
+    "body": "```\nline without language\n```"
+  }
+]

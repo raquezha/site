@@ -40,3 +40,11 @@ test-results/
 playwright-report/
 tests/__screenshots__/
 scratch/
+
+# Isolated Blood build output
+/blood-dist/
+
+# Isolated Blood-web output and experimental visual evidence
+/web-dist/
+/blood-web-port/test-results/
+/blood-web-port/evidence/

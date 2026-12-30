@@ -1,0 +1,503 @@
+namespace app
+
+// Preserve syntax which is literal in the Markdown source before the renderer
+// loses escape provenance. The temporary marker is chosen absent from the document.
+priv fn fence_info(line:str)->(u8,u64,bool) {
+    let at=0u64
+    while at<line.len() && line.byte(at)==32u8 && at<4u64 {at+=1u64}
+    if at>=line.len() || at>=4u64 {return (0u8,0u64,false)}
+    let b=line.byte(at)
+    if b!=96u8 && b!=126u8{return(0u8,0u64,false)}
+    let end=at
+    while end<line.len()&&line.byte(end)==b{end+=1u64}
+    let n=end-at
+    if n<3u64{return(0u8,0u64,false)}
+    (b,n,line[end..line.len()].trim().is_empty())
+}
+priv fn protected_source_line(line:str,marker:str)->str {
+    let out=""
+    let at=0u64
+    let ticks=0u64
+    while at<line.len() {
+        if line.byte(at)==96u8 {
+            let end=at
+            while end<line.len()&&line.byte(end)==96u8{end+=1u64}
+            let n=end-at
+            if ticks==0u64{ticks=n}else if ticks==n{ticks=0u64}
+            out.push(line[at..end]);at=end;continue
+        }
+        if ticks==0u64 && line.byte(at)==92u8 && at+1u64<line.len(){
+            if line[at..line.len()].starts_with("\\[^"){out.push(marker);at+=3u64;continue}
+            let end=at+1u64+std.text.decode_char(line,at+1u64).len
+            out.push(line[at..end]);at=end;continue
+        }
+        let end=at+std.text.decode_char(line,at).len
+        out.push(line[at..end]);at=end
+    }
+    out
+}
+priv fn html_block_start(line:str)->bool {
+    let t=line.trim()
+    for name in ["div","figure","aside","table","section","article","blockquote","details","script","style","pre","ul","ol","li","p","svg","h1","h2","h3","h4","h5","h6"] {
+        if t.starts_with("<$name ")||t.starts_with("<$name>"){return true}
+    }
+    false
+}
+
+// The upstream Markdown renderer does not yet implement GFM footnotes. This adapter
+// handles footnote definitions, indented continuation paragraphs and repeated references.
+priv fn article_markdown(src: str) -> str {
+    let opts = md.Options.plain()
+    opts.unsafe_html = true
+    let body = ""
+    let defs = Map.new<str,str>()
+    let fence_byte=0u8
+    let fence_len=0u64
+    let raw_block=false
+    let marker="BLOODLITERALFOOTNOTEPLACEHOLDER"
+    while src.contains(marker){marker.push("X")}
+    let active_note=""
+    for line in src.lines() {
+        if !active_note.is_empty() {
+            if line.trim().is_empty() {
+                let note=defs.lookup(active_note) ?? ""
+                note.push("\n");defs.insert(active_note.clone(),note);continue
+            }
+            if line.starts_with("    ") || line.starts_with("\t") {
+                let indent=if line.starts_with("    ") {4u64}else{1u64}
+                let note=defs.lookup(active_note) ?? ""
+                note.push("\n");note.push(line[indent..line.len()]);defs.insert(active_note.clone(),note);continue
+            }
+            active_note=""
+        }
+        let (fb,fl,tail)=fence_info(line)
+        if fence_len>0u64 {
+            body.push(line);body.push("\n")
+            if fb==fence_byte && fl>=fence_len && tail {fence_len=0u64}
+            continue
+        }
+        if fb!=0u8 {fence_byte=fb;fence_len=fl;body.push(line);if tail{body.push("plaintext")};body.push("\n");continue}
+        if raw_block && line.trim().is_empty(){raw_block=false}
+        if html_block_start(line){raw_block=true}
+        if raw_block {body.push(mark_raw_headings(line.replace("[^",marker)));body.push("\n");continue}
+        if line.starts_with("[^") && line.contains("]: ") {
+            let cut = line.find("]: ") ?? 0u64
+            if cut > 2u64 {
+                active_note=std.text.lower(line[2..cut].clone())
+                if !defs.contains(active_note) {defs.insert(active_note.clone(),line[cut+3u64..line.len()].clone())}
+                else {active_note=""}
+                continue
+            }
+        }
+        body.push(protected_source_line(line,marker))
+        body.push("\n")
+    }
+    let rendered = md.to_html_with(body,opts)
+        .replace("<ul>\n<li><input type=\"checkbox\"", "<ul class=\"contains-task-list\">\n<li><input type=\"checkbox\"")
+        .replace("<li><input type=\"checkbox\"", "<li class=\"task-list-item\"><input type=\"checkbox\"")
+    let out = ""
+    let order = Vec.new<str>()
+    let counts = Map.new<str,u64>()
+    let at = 0u64
+    while at < rendered.len() {
+        let hit = rendered.find_from("[^",at) ?? rendered.len()
+        let tag_at=rendered.find_from("<",at) ?? rendered.len()
+        if tag_at<hit {
+            out.push(rendered[at..tag_at])
+            let tag_end=rendered.find_from(">",tag_at+1u64) ?? rendered.len()
+            if tag_end==rendered.len(){out.push(rendered[tag_at..tag_end]);break}
+            let tag=rendered[tag_at..tag_end+1u64].clone()
+            let stop=tag_end+1u64
+            for name in ["pre","code","script","style"] {
+                if tag.starts_with("<$name ")||tag=="<$name>" {
+                    let close="</$name>"
+                    let close_at=rendered.find_from(close,stop) ?? rendered.len()
+                    if close_at<rendered.len(){stop=close_at+close.len()}else{stop=rendered.len()}
+                    break
+                }
+            }
+            out.push(rendered[tag_at..stop]);at=stop;continue
+        }
+        out.push(rendered[at..hit])
+        if hit == rendered.len() { break }
+        let end = rendered.find_from("]",hit+2u64) ?? rendered.len()
+        if end == rendered.len() { out.push(rendered[hit..end]); break }
+        let id = std.text.lower(rendered[hit+2u64..end].clone())
+        if defs.contains(id) {
+            if !counts.contains(id) { order.push(id.clone()) }
+            let n = (counts.lookup(id) ?? 0u64)+1u64
+            counts.insert(id.clone(),n)
+            let rank = 0u64
+            for j in 0u64..order.len() { if order[j] == id { rank = j+1u64; break } }
+            let ref_suffix = if n > 1u64 { "-$n" } else { "" }
+            let safe_id = html.escape_attr(id)
+            out.push("<sup><a href=\"#user-content-fn-$safe_id\" id=\"user-content-fnref-$safe_id$ref_suffix\" data-footnote-ref aria-describedby=\"footnote-label\">$rank</a></sup>")
+        } else {
+            out.push(rendered[hit..end+1u64])
+        }
+        at = end+1u64
+    }
+    if !order.is_empty() {
+        out.push("<section data-footnotes class=\"footnotes\"><h2 class=\"sr-only\" id=\"footnote-label\">Footnotes</h2>\n<ol>\n")
+        for id in order {
+            let text = defs.lookup(id) ?? ""
+            let note = md.to_html_with(text,opts).trim()
+            let inner = if note.starts_with("<p>") && note.ends_with("</p>") { note[3..note.len()-4u64].clone() } else { note.clone() }
+            let rank = 0u64
+            for j in 0u64..order.len() { if order[j] == id { rank = j+1u64; break } }
+            let safe = html.escape_attr(id)
+            out.push("<li id=\"user-content-fn-$safe\">\n<p>$inner")
+            let count = counts.lookup(id) ?? 1u64
+            for n in 1u64..count+1u64 {
+                let suffix = if n > 1u64 { "-$n" } else { "" }
+                let label = if n > 1u64 { "$rank-$n" } else { "$rank" }
+                let arrow = if n > 1u64 { "↩<sup>$n</sup>" } else { "↩" }
+                out.push(" <a href=\"#user-content-fnref-$safe$suffix\" data-footnote-backref=\"\" aria-label=\"Back to reference $label\" class=\"data-footnote-backref\">$arrow</a>")
+            }
+            out.push("</p>\n</li>\n")
+        }
+        out.push("</ol>\n</section>")
+    }
+    out.replace(marker,"[^")
+}
+
+// Native Blood syntax lexer, not Shiki. Colors approximate the existing GitHub Light
+// theme; token boundaries need screenshot verification against the reference.
+priv fn token_color(t: syntax.Tone) -> str {
+    match t {
+        .Keyword => "#D73A49",
+        .StringLit => "#032F62",
+        .Comment => "#6A737D",
+        .Number => "#005CC5",
+        .Constant => "#005CC5",
+        .Type => "#6F42C1",
+        .Function => "#6F42C1",
+        .Operator => "#D73A49",
+        .Property => "#005CC5",
+        _ => "#24292E",
+    }
+}
+priv fn highlight_code(markup: str) -> str {
+    let out = ""
+    let at = 0u64
+    while at < markup.len() {
+        let hit = markup.find_from("<pre><code",at) ?? markup.len()
+        out.push(markup[at..hit])
+        if hit == markup.len() { break }
+        let start = markup.find_from(">",hit+5u64) ?? markup.len()
+        let end = markup.find_from("</code></pre>",start) ?? markup.len()
+        if end == markup.len() || start >= end { out.push(markup[hit..markup.len()]); break }
+        let tag = markup[hit..start].clone()
+        let lang = if tag.contains("class=\"language-") {
+            let n = (tag.find("language-") ?? 0u64)+9u64
+            let tail = tag.find_from("\"",n) ?? tag.len()
+            tag[n..tail].clone()
+        } else { "text" }
+        let code = html.decode_entities(markup[start+1u64..end].clone())
+        if syntax.lang_from_name(lang) is .Plain && lang!="text" && lang!="plaintext" && lang!="xml" && lang!="html" && lang!="css" && lang!="yaml" && lang!="yml" && lang!="sh" && lang!="bash" && lang!="shell" {lang="plaintext"}
+        let lexer = syntax.start(lang)
+        let escaped_lang=html.escape_attr(lang)
+        out.push("<pre class=\"astro-code github-light\" style=\"background-color:#fff;color:#24292e; overflow-x: auto;\" tabindex=\"0\" data-language=\"$escaped_lang\"><code>")
+        let lines = code.lines()
+        let xml_tag=false
+        let xml_name=false
+        let css_decl=false
+        let css_comment=false
+        let yaml_block=false
+        for j in 0u64..lines.len() {
+            if j>0u64 { out.push("\n") }
+            let line = lines[j]
+            out.push("<span class=\"line\">")
+            if lang=="text" || lang=="plaintext" || lang.is_empty() {
+                out.push("<span>${html.escape_text(line)}</span>")
+            } else if lang=="xml" || lang=="html" {
+                out.push(highlight_xml(line,mut xml_tag,mut xml_name))
+            } else if lang=="css" {
+                out.push(highlight_css(line,mut css_decl,mut css_comment))
+            } else if lang=="bash" || lang=="sh" || lang=="shell" {
+                out.push(highlight_shell(line))
+            } else if lang=="yaml" || lang=="yml" {
+                out.push(highlight_yaml(line,mut yaml_block))
+            } else if lang=="kotlin" && line.trim().starts_with("package ") {
+                let split=(line.find("package") ?? 0u64)+7u64
+                emit_span(mut out,line,0u64,split,RED)
+                emit_span(mut out,line,split,line.len(),PURPLE)
+            } else {
+                let spans=Vec.new<syntax.Span>()
+                syntax.lex_line(mut lexer,line,mut spans)
+                for span in spans {
+                    let color=token_color(span.tone)
+                    let token=line[span.start..span.end].clone()
+                    let tail=line[span.end..line.len()].clone().trim()
+                    let before=line[0..span.start].clone().trim()
+                    let identifier=!token.is_empty() && std.text.is_ascii_alpha(token.byte(0))
+                    if lang=="swift" {
+                        let declaration=line.trim().starts_with("func ") || line.contains(" func ")
+                        if span.tone is .Function {color=if declaration{PURPLE}else{BLUE}}
+                        if span.tone is .Property {color=INK}
+                        if span.tone is .Parameter {color=if declaration{PURPLE}else{BLUE}}
+                        if span.tone is .Type {color=if before.ends_with("struct")||before.ends_with("class")||before.ends_with("enum")||before.ends_with("protocol"){PURPLE}else{BLUE}}
+                        if identifier && tail.starts_with(":") {
+                            if before.ends_with("let") || before.ends_with("var"){color=INK}
+                            else{color=if declaration{PURPLE}else{BLUE}}
+                        }
+                    }
+                    if lang=="kotlin" {
+                        if token=="true" || token=="false" || token=="null" {color=BLUE}
+                        if span.tone is .Property || span.tone is .Parameter {color=INK}
+                    }
+                    if lang=="rust" {
+                        if token==":"{color=RED}
+                        if identifier && tail.starts_with("!"){color=PURPLE}
+                        if token=="!" && !before.is_empty() && std.text.is_ascii_alnum(before.byte(before.len()-1u64)){color=PURPLE}
+                    }
+                    if lang=="typescript" || lang=="ts" || lang=="javascript" || lang=="js" || lang=="tsx" || lang=="jsx" {
+                        if token=="number" || token=="boolean" || token=="string" || token=="unknown" || token=="any" || token=="void" {color=BLUE}
+                        if token==":"{color=RED}
+                        if token=="):"{out.push(colored(")",INK));out.push(colored(":",RED));continue}
+                        if identifier && tail.starts_with(":"){color="#E36209"}
+                        if identifier && tail.starts_with("=") && line.contains("=>") && (before.ends_with("const")||before.ends_with("let")||before.ends_with("var")){color=PURPLE}
+                        if span.tone is .Property && before.ends_with("."){color=INK}
+                    }
+                    if lang=="python" || lang=="py"{
+                        if token=="int" || token=="str" || token=="float" || token=="bool" || token=="list" || token=="dict" || token=="tuple"{color=BLUE}
+                        if token=="->"{color=INK}
+                    }
+                    if lang=="sql" && (std.text.lower(token)=="true"||std.text.lower(token)=="false"||std.text.lower(token)=="null"){color=INK}
+                    if lang=="cpp" || lang=="c++" || lang=="c"{
+                        if token=="int" || token=="char" || token=="float" || token=="double" || token=="long" || token=="short" || token=="void" || token=="bool"{color=RED}
+                    }
+                    out.push(colored(token,color))
+                }
+            }
+            out.push("</span>")
+        }
+        out.push("</code></pre>")
+        at=end+13u64
+    }
+    out
+}
+
+// Normalize heading IDs to the Astro/GitHub slug contract: lowercase, remove
+// markup/punctuation, convert each space to a hyphen (do not collapse duplicates).
+priv fn strip_tags(s: str) -> str {
+    let out = ""
+    let at = 0u64
+    while at < s.len() {
+        let hit = s.find_from("<",at) ?? s.len()
+        out.push(s[at..hit])
+        if hit == s.len() { break }
+        let end = s.find_from(">",hit+1u64) ?? s.len()
+        if end == s.len() { out.push(s[hit..end]); break }
+        at = end+1u64
+    }
+    out
+}
+
+priv fn github_slug(s: str) -> str {
+    let text = std.text.lower(html.decode_entities(strip_tags(s)))
+    let out = ""
+    let i = 0u64
+    while i < text.len() {
+        let b = text.byte(i)
+        if b == 32u8 || b == 9u8 { out.push("-"); i+=1u64; continue }
+        if std.text.is_ascii_alnum(b) || b == 45u8 || b == 95u8 {
+            out.push(text[i..i+1u64]);i+=1u64;continue
+        }
+        if b >= 128u8 {
+            let decoded=std.text.decode_char(text,i)
+            let end = i+decoded.len
+            if std.text.is_alphanumeric(decoded.c) { out.push(text[i..end]) }
+            i=end
+        } else { i+=1u64 }
+    }
+    out
+}
+priv fn normalize_headings(markup: str) -> str {
+    let out = ""
+    let at = 0u64
+    let seen = Set.new<str>()
+    while at < markup.len() {
+        let hit = markup.find_from("<h",at) ?? markup.len()
+        out.push(markup[at..hit])
+        if hit == markup.len() { break }
+        if hit+4u64>markup.len() || !std.text.is_ascii_digit(markup.byte(hit+2u64)) {out.push("<h");at=hit+2u64;continue}
+        let has_id=markup[hit+3u64..markup.len()].starts_with(" id=\"")
+        let bare=markup.byte(hit+3u64)==62u8
+        if !has_id && !bare {out.push("<h");at=hit+2u64;continue}
+        let start=if bare{hit+4u64}else{(markup.find_from("\">",hit+8u64) ?? markup.len())+2u64}
+        let close="</h${markup[hit+2u64..hit+3u64]}>"
+        let end=markup.find_from(close,start) ?? markup.len()
+        if start>markup.len() || end>=markup.len(){out.push("<h");at=hit+2u64;continue}
+        let label=markup[start..end].clone()
+        let stem = github_slug(label)
+        let id = stem.clone()
+        let count=0u64
+        while seen.contains(id) { count+=1u64;id="$stem-$count" }
+        seen.insert(id.clone())
+        out.push(markup[hit..hit+3u64]);out.push(" id=\"")
+        out.push(html.escape_attr(id))
+        out.push("\">$label$close")
+        at=end+close.len()
+    }
+    out
+}
+
+// Smart punctuation only in text, excluding code/pre/script/style and attributes.
+// A simple text-node quote pair is enough for the current content; not a full
+// retext-smartypants implementation.
+priv fn smart_text(markup: str) -> str {
+    let out = ""
+    let at=0u64
+    let raw=""
+    let open_quote=true
+    let inside_link=false
+    while at < markup.len() {
+        let hit=markup.find_from("<",at) ?? markup.len()
+        let text=markup[at..hit].clone()
+        if raw.is_empty() {
+            let text=smart_dashes(smart_single(text.replace("&apos;","&#39;")).replace("...","…"))
+            let chunks=text.split("&quot;")
+            for i in 0u64..chunks.len() {
+                if i>0u64 { out.push(if open_quote {"“"} else {"”"});open_quote=!open_quote }
+                out.push(if inside_link { chunks[i].clone() } else { autolink_text(single_strike(chunks[i])) })
+            }
+        } else { out.push(text) }
+        if hit==markup.len() { break }
+        let end=markup.find_from(">",hit+1u64) ?? markup.len()
+        if end==markup.len() { out.push(markup[hit..end]);break }
+        let tag=markup[hit..end+1u64].clone()
+        if tag.starts_with("<a ") || tag=="<a>" { inside_link=true } else if tag=="</a>" { inside_link=false }
+        if raw.is_empty() {
+            for name in ["pre","code","script","style"] {
+                if tag.starts_with("<$name ") || tag.starts_with("<$name>") { raw=name.clone();break }
+            }
+        } else if tag=="</$raw>" { raw="" }
+        out.push(tag)
+        at=end+1u64
+    }
+    out
+}
+
+
+// GFM bare URL autolinks within text nodes, excluding existing anchors and code.
+// Stops at whitespace and common closing punctuation.
+priv fn autolink_text(text: str) -> str {
+    let out=""
+    let at=0u64
+    while at<text.len() {
+        let http=text.find_from("http://",at) ?? text.len()
+        let https=text.find_from("https://",at) ?? text.len()
+        let www=text.find_from("www.",at) ?? text.len()
+        let (email_start,email_end)=email_at(text,at)
+        let hit=std.num.min(std.num.min(http,https),std.num.min(www,email_start))
+        out.push(text[at..hit])
+        if hit==text.len() { break }
+        if hit==email_start && hit!=http && hit!=https && hit!=www {
+            let email=text[hit..email_end].clone()
+            let href=html.escape_attr(html.decode_entities(email))
+            out.push("<a href=\"mailto:$href\">$email</a>");at=email_end;continue
+        }
+        let end=hit
+        while end<text.len() && text.byte(end)>32u8 && text.byte(end)!=60u8 && text.byte(end)!=62u8 { end+=1u64 }
+        let opens=0u64
+        let closes=0u64
+        for k in hit..end {if text.byte(k)==40u8 {opens+=1u64};if text.byte(k)==41u8 {closes+=1u64}}
+        while end>hit {
+            let last=text.byte(end-1u64)
+            if last==46u8 || last==44u8 {end-=1u64;continue}
+            if last==41u8 && closes>opens {end-=1u64;closes-=1u64;continue}
+            break
+        }
+        if end<=hit { out.push(text[hit..hit+1u64]);at=hit+1u64;continue }
+        let url=text[hit..end].clone()
+        let href=html.escape_attr(html.decode_entities(url))
+        let prefix=if hit==www{"http://"}else{""}
+        out.push("<a href=\"$prefix$href\">$url</a>")
+        at=end
+    }
+    out
+}
+
+priv fn smart_single(text:str)->str {
+    let out=""
+    let at=0u64
+    while at<text.len(){
+        let hit=text.find_from("&#39;",at) ?? text.len()
+        out.push(text[at..hit])
+        if hit==text.len(){break}
+        let next=hit+5u64
+        let boundary=hit==0u64 || text.byte(hit-1u64)<=32u8 || text.byte(hit-1u64)==40u8
+        let opening=boundary && next<text.len() && text.byte(next)>32u8 && !std.text.is_ascii_digit(text.byte(next))
+        out.push(if opening{"‘"}else{"’"});at=next
+    }
+    out
+}
+priv fn single_strike(text:str)->str {
+    let out=""
+    let at=0u64
+    while at<text.len(){
+        let hit=text.find_from("~",at) ?? text.len()
+        out.push(text[at..hit]);if hit==text.len(){break}
+        let end=text.find_from("~",hit+1u64) ?? text.len()
+        if end<text.len() && end>hit+1u64 && text.byte(hit+1u64)>32u8 && text.byte(end-1u64)>32u8{
+            out.push("<del>");out.push(text[hit+1u64..end]);out.push("</del>");at=end+1u64
+        }else{out.push("~");at=hit+1u64}
+    }
+    out
+}
+
+
+// Preserve literal CSS custom properties and command flag-like words; convert
+// prose double/triple dashes at actual word/space boundaries.
+priv fn smart_dashes(text:str)->str {
+    let out=""
+    let at=0u64
+    while at<text.len(){
+        let hit=text.find_from("--",at) ?? text.len()
+        out.push(text[at..hit]);if hit==text.len(){break}
+        let end=hit+2u64
+        if end<text.len() && text.byte(end)==45u8{end+=1u64}
+        let prefix=(hit==0u64 || text.byte(hit-1u64)<=32u8 || text.byte(hit-1u64)==96u8) && end<text.len() && std.text.is_ascii_alpha(text.byte(end))
+        if prefix{out.push(text[hit..end])}else{out.push(if end-hit==3u64{"—"}else{"–"})}
+        at=end
+    }
+    out
+}
+priv fn email_local(b:u8)->bool {std.text.is_ascii_alnum(b)||b==46u8||b==95u8||b==43u8||b==45u8}
+priv fn email_domain(b:u8)->bool {std.text.is_ascii_alnum(b)||b==46u8||b==45u8}
+priv fn email_at(text:str,from:u64)->(u64,u64) {
+    let at=from
+    while at<text.len(){
+        let mark=text.find_from("@",at) ?? text.len()
+        if mark==text.len(){break}
+        let start=mark
+        while start>from && email_local(text.byte(start-1u64)){start-=1u64}
+        let end=mark+1u64
+        while end<text.len()&&email_domain(text.byte(end)){end+=1u64}
+        while end>mark+1u64 && text.byte(end-1u64)==46u8{end-=1u64}
+        if start<mark && end>mark+1u64{
+            let domain=text[mark+1u64..end]
+            if domain.contains(".") && std.text.is_ascii_alnum(text.byte(end-1u64)) && std.text.is_ascii_alnum(text.byte(start)){return(start,end)}
+        }
+        at=mark+1u64
+    }
+    (text.len(),text.len())
+}
+
+
+// A raw HTML heading is not a Markdown heading and must keep its supplied id.
+// A temporary marker stops normalization and TOC extraction; article rendering
+// removes it before writing HTML.
+priv fn mark_raw_headings(line:str)->str {
+    let out=""
+    let at=0u64
+    while at<line.len(){
+        let hit=line.find_from("<h",at) ?? line.len()
+        out.push(line[at..hit]);if hit==line.len(){break}
+        if hit+3u64<line.len() && line.byte(hit+2u64)>=49u8 && line.byte(hit+2u64)<=54u8 && (line.byte(hit+3u64)==32u8||line.byte(hit+3u64)==62u8){
+            out.push(line[hit..hit+3u64]);out.push(" data-blood-raw-heading=\"\"");at=hit+3u64
+        }else{out.push("<h");at=hit+2u64}
+    }
+    out
+}

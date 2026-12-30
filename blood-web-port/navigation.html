@@ -1,0 +1,22 @@
+<script>
+      // Prevent entrance blur-cascade from doubling on MPA view-transitions or back/forward history
+      const navType = performance.getEntriesByType?.("navigation")?.[0]?.type;
+      if (navType === "back_forward") {
+        document.documentElement.classList.add("home-visited", "is-view-transition");
+      }
+      window.addEventListener("pagereveal", (e) => {
+        if (!e.viewTransition) return;
+        document.documentElement.classList.add("is-view-transition");
+        if (!window.navigation?.activation) return;
+        const fromUrl = window.navigation.activation.from?.url;
+        if (!fromUrl) return;
+        const fromPath = new URL(fromUrl).pathname;
+        const toPath = location.pathname;
+        if (fromPath.includes("/writing/") && toPath === "/") {
+          document.documentElement.classList.add("home-visited");
+          e.viewTransition.types.add("backward");
+        } else if (toPath.includes("/writing/")) {
+          e.viewTransition.types.add("forward");
+        }
+      });
+    </script>
