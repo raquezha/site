@@ -59,6 +59,10 @@ try {
    const c=await context(width);const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
    const resp=await p.goto(url+route,{waitUntil:'load'});await p.evaluate(async()=>{await document.fonts.ready;for(const img of document.images)img.loading='eager';await Promise.allSettled([...document.images].map(i=>i.decode()));});await p.waitForTimeout(200);
    const m=await p.evaluate(()=>({height:document.documentElement.scrollHeight,overflow:document.documentElement.scrollWidth>innerWidth,title:document.title,headings:[...document.querySelectorAll('main h1,main h2,main h3')].map(x=>[x.textContent,x.id]),links:[...document.querySelectorAll('main a[href]')].map(x=>[x.textContent.trim(),x.getAttribute('href')]),images:[...document.images].map(x=>[x.getAttribute('src'),x.complete&&x.naturalWidth>0]),inter:[...document.fonts].some(x=>x.family==='Inter'&&x.status==='loaded')}));
+   if(route==='/'){
+     const footer=await p.evaluate(()=>{const f=document.querySelector('.footer'),c=[...f.children].map(n=>n.getBoundingClientRect());return {count:c.length,centers:c.map(r=>(r.top+r.bottom)/2),width:f.scrollWidth,available:f.clientWidth}})
+     if(footer.count!==3 || Math.max(...footer.centers)-Math.min(...footer.centers)>2 || footer.width>footer.available+1)throw Error('Homepage footer must remain one aligned line: '+JSON.stringify({name,width,footer}))
+   }
    const file='page-'+route.replace(/[^a-z0-9]+/gi,'-')+'-'+width+'-'+name+'.png';
    await p.screenshot({path:path.join(out,file),animations:'disabled'});records.pages.push({name,route,width,status:resp.status(),file,errors,...m});await c.close();
  }

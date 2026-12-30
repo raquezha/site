@@ -43,7 +43,7 @@ export function toSectionRows(
         date,
         year,
         dayMonth: formatDayMonth(date),
-        route: withBase(`/writing/${resolveSlug(entry.id, entry.data.routeOverride)}`),
+        route: withBase(`/writing/${resolveSlug(entry.id, entry.data.routeOverride)}/`),
         showYear,
       };
     });
