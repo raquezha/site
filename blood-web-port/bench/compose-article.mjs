@@ -14,6 +14,17 @@ export async function verifyComposeArticle(page, width, name, out, url) {
   });
   assert.ok(article.valid && article.fill==='#000000' && article.lines===6 && article.counter==='counter(line)' && article.copy && !article.overflow,JSON.stringify(article));
   const hero=page.locator('#svg-icon-flow');
+  const fit=async()=>hero.evaluate(e=>{
+    const strip=e.querySelector('.svgpack-strip'),svg=strip.querySelector('svg');
+    const r=strip.getBoundingClientRect(),v=svg.getBoundingClientRect();
+    const cards=[1,2,3,4].map((_,i)=>svg.querySelector('#flow-stage-'+['one','two','three','four'][i]).getBoundingClientRect());
+    const labels=e.querySelector('.svgpack-mobile-labels'),mobile=getComputedStyle(labels).display!=='none';
+    return {fits:strip.scrollWidth<=strip.clientWidth+1 && v.left>=r.left-1 && v.right<=r.right+1 && cards.every(c=>c.left>=r.left-1&&c.right<=r.right+1),
+      allVisible:cards.every(c=>c.width>0&&c.height>0), labelCount:mobile?labels.children.length:e.querySelector('.svgpack-labels').children.length,
+      readable:!mobile||parseFloat(getComputedStyle(labels).fontSize)>=11, pageOverflow:document.documentElement.scrollWidth>innerWidth};
+  });
+  const verifyFit=async()=>{const f=await fit();assert.deepEqual(f,{fits:true,allVisible:true,labelCount:4,readable:true,pageOverflow:false});};
+  await verifyFit();
   const reduced=await hero.evaluate(e=>({animations:e.getAnimations({subtree:true}).length,pop:getComputedStyle(e.querySelector('#flow-new-icon')).opacity,complete:getComputedStyle(e.querySelector('#flow-complete')).opacity}));
   assert.deepEqual(reduced,{animations:0,pop:'1',complete:'1'});
   await page.emulateMedia({reducedMotion:'no-preference'});
@@ -33,6 +44,7 @@ export async function verifyComposeArticle(page, width, name, out, url) {
     if(label==='pop')assert.equal(state.pop,1);
     if(label==='suggestion')assert.equal(state.suggestion,1);
     if(label==='complete')assert.equal(state.complete,1);
+    await verifyFit();
     states.push({label,...state});
   }
   // Keyboard-accessible pause/resume remains available without cosmetic controls.

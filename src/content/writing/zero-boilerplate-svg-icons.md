@@ -19,7 +19,7 @@ tags:
   - "gradle"
 ---
 <figure id="svg-icon-flow" style="margin: 18px 0 24px;">
-<div class="svgpack-strip" tabindex="0" aria-label="Four stages, scroll horizontally on narrow screens">
+<div class="svgpack-strip">
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-8 -6 916 200" width="916" height="200" role="img" aria-labelledby="svgpack-title svgpack-desc" style="width:100%;height:auto;display:block;">
 <title id="svgpack-title">From SVG to typed Compose icon</title>
 <desc id="svgpack-desc">A search SVG drops into a folder, Gradle sync generates a new Search member in DemoAppIconPack, and Android Studio autocomplete completes DemoAppIconPack.Search in an Icon call.</desc>
@@ -62,8 +62,13 @@ tags:
 @keyframes svgpack-arrow-two {0%,41%,100%{opacity:0;stroke-dashoffset:1} 41.1%{opacity:1;stroke-dashoffset:1} 49%{opacity:1;stroke-dashoffset:0} 52%{opacity:0;stroke-dashoffset:0}}
 @keyframes svgpack-arrow-three {0%,66%,100%{opacity:0;stroke-dashoffset:1} 66.1%{opacity:1;stroke-dashoffset:1} 74%{opacity:1;stroke-dashoffset:0} 77%{opacity:0;stroke-dashoffset:0}}
 #svg-icon-flow[data-paused="true"] [data-motion] {animation-play-state:paused;}
-#svg-icon-flow .svgpack-strip {overflow-x:auto;max-width:100%;scrollbar-width:thin;}
-#svg-icon-flow .svgpack-strip svg {min-width:640px;}
+#svg-icon-flow .svgpack-strip {width:100%;max-width:100%;min-width:0;}
+#svg-icon-flow .svgpack-strip > svg {width:100%;height:auto;min-width:0;max-width:100%;display:block;}
+#svg-icon-flow .svgpack-mobile-labels {display:none;}
+@media(max-width:600px) {
+ #svg-icon-flow .svgpack-labels {display:none;}
+ #svg-icon-flow .svgpack-mobile-labels {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:start;text-align:center;gap:2px;padding:0 1px;margin-top:-8px;font-size:11px;line-height:1.25;font-weight:550;color:#41413b;}
+}
 /* No visible playback UI; keyboard users retain a focus-visible pause mechanism. */
 #svg-icon-flow .svgpack-control:not(:focus-visible) {position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0;}
 #svg-icon-flow .svgpack-control:focus-visible {font:inherit;}
@@ -171,13 +176,14 @@ tags:
   </g>
 </g>
 </g>
-<g fill="#41413b" font-family="system-ui,sans-serif" font-size="17" font-weight="550" text-anchor="middle">
+<g class="svgpack-labels" fill="#41413b" font-family="system-ui,sans-serif" font-size="17" font-weight="550" text-anchor="middle">
   <text x="105" y="177">1. Drop SVG</text>
   <text x="337" y="177">2. Gradle sync</text>
   <text x="569" y="177">3. Your icon pack</text>
   <text x="800" y="177">4. Use in Kotlin</text>
 </g>
 </svg>
+<div class="svgpack-mobile-labels" aria-hidden="true"><span>1. Drop SVG</span><span>2. Gradle sync</span><span>3. Icon pack</span><span>4. Kotlin</span></div>
 </div>
   <figcaption><code>Icon(DemoAppIconPack.Search, "Search")</code> <button type="button" hidden class="svgpack-control" aria-label="Pause animation">Pause</button></figcaption>
 </figure>
