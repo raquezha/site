@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+<title>Hand-drawn Android robot</title>
+<desc>The Android robot is reproduced or modified from work created and shared by Google and used according to terms described in the Creative Commons 3.0 Attribution License. https://creativecommons.org/licenses/by/3.0/</desc>
+<path d="m5.7 7.3-2.1-3m10.6 2.9 2.2-2.8" stroke="#3ddc84" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<path d="M1.2 16.6C1.3 10.6 5 6.4 10.2 6.4s8.7 4.2 8.8 10c-4.3.2-13.6.3-17.8.2z" fill="#3ddc84"/>
+<circle cx="6.3" cy="11.8" r="1.15" fill="#173a2a"/><circle cx="13.7" cy="11.7" r="1.15" fill="#173a2a"/>
+</svg>

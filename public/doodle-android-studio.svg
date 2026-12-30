@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+<title>Hand-drawn Android Studio</title>
+<desc>Sketch from official installed Android Studio icon: blue drafting compass and green Android robot.</desc>
+<g stroke-linecap="round" stroke-linejoin="round">
+<path d="M11.6 9.7c.3-3.8 3.7-4.3 5.4-2.1 1.1 1.3 1.3 3.1.8 4.5l-6.1-.1z" fill="#58c56b" stroke="#3e9850" stroke-width=".65"/>
+<path d="m14 7.3-.8-1.5m3.5 2.1 1.2-1.1" stroke="#3e9850" stroke-width=".8"/>
+<circle cx="16.7" cy="9.4" r=".65" fill="#203842"/>
+<path d="M4 10.1c2.1 3.7 6.4 4.2 10 2.6" fill="none" stroke="#3a89f2" stroke-width="2.5"/>
+<path d="M9.8 3.1v1.4m-.6 2.7L5.1 17m5.1-9.8 4.4 9.6" fill="none" stroke="#387ddb" stroke-width="3.1"/>
+<path d="M9.1 7.4 5.4 16.5" fill="none" stroke="#70a7f7" stroke-width=".85"/>
+<circle cx="9.8" cy="5.8" r="1.7" fill="#fff" stroke="#273944" stroke-width="1.35"/>
+</g>
+</svg>
