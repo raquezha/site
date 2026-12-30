@@ -122,10 +122,12 @@ jobs:
         with:
           artifact-ids: ${{ needs.browser.outputs.artifact }}
           path: evidence/browser
+          merge-multiple: true
       - uses: actions/download-artifact@v4
         with:
           artifact-ids: ${{ needs.legacy.outputs.artifact }}
           path: evidence/legacy
+          merge-multiple: true
       - name: Verify downloaded evidence
         env:
           BROWSER_MANIFEST: ${{ needs.browser.outputs.manifest }}
