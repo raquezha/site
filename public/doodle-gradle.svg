@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+<title>Hand-drawn Gradle elephant</title>
+<desc>Original sketch of the Gradlephant mark, Gradle Inc. Reference: https://gradle.org/</desc>
+<path d="M1.5 12.7c.2-4.5 3.5-7.7 8.2-7.7 2.6 0 4.1.9 5.5 2.7.8.8 1.6.2 1.6-.8 0-.7-.5-1.3-1.2-1.7l.9-1.1c2.3.6 3.1 2.8 2.4 4.9-.6 1.7-1.9 2.5-3.4 2.6l.1 4.4-3 .1-.2-2.5-2.1.3-.1 2.1-3.3-.1-.2-2.2-2.2 2.3H1.6z" fill="#15575d" stroke="#124348" stroke-width=".6" stroke-linejoin="round"/>
+<path d="m12.2 8.3.5 1.1 1.2.1-.9.8.3 1.1-1.1-.6-1.1.5.3-1.1-.9-.8 1.2-.1z" fill="#fff"/>
+<path d="M5.5 8.1q-1.8 1.4-2 4.2" fill="none" stroke="#93c8c4" stroke-width=".7" stroke-linecap="round" opacity=".75"/>
+</svg>
