@@ -16,4 +16,27 @@ This third experimental build uses Anomaly's actual `web.View`, `web.Head`, `web
 
 Blood 0.0.26 and Blood-web dev commit `49f7dca595840836a4edbdd2894113de9f5e3cd0` compiled in an isolated Linux copy. The new web generator produced 72 files identical to the previous generator on the same input (the extra three files are local doodles). The native and web generators each passed 94 positive Markdown cases, 11 invalid metadata cases, the stale output guard and the deliberate syntax mismatch test. All 29 original browser tests, the interior and clipboard checks, and the 14 code color comparisons passed. This is a compatibility check, not a new performance benchmark. Earlier 0.0.25 results remain tied to those pins.
 
-The parity workflow now runs for pull requests targeting main or the experimental branch. The repository's existing Renovate configuration manages both Blood pins, groups their changes, and keeps automerge disabled. Hosted app activation and required status checks need to be configured once the experimental work is published. The full hosted workflow has not been run, and the production Astro site is unchanged.
+The parity workflow now runs for pull requests targeting main or the experimental branch. The repository's existing Renovate configuration manages both Blood pins, groups their changes, and keeps automerge disabled. The site now runs on Blood-web, with the Astro rollback branch preserved. Main requires the GitHub Actions build and parity checks on an up-to-date pull request.
+
+### Browser payload and navigation guardrails
+
+`payload-budget.json` records reviewable per-page raw HTML and inline-JS ceilings
+from deployed commit `c42b5488f389ae79ced17d847cc3906a705b2627` (12% HTML / 15%
+JS margin, with small fixed minima). New normal article routes have a bounded
+80 KiB HTML / 12 KiB inline-JS allowance. New embedded pages and external scripts
+require explicit review. The two existing WASM demos are separately checked for
+the exact 1,803-byte module digest. This is a regression guard, not an arbitrary
+media library cap or general-purpose security scanner.
+
+`check-production.py` verifies the final artifact; the parity gate also runs the
+payload checks and adversarial fixtures. Existing interleaved browser load trials
+now enforce request/byte caps and a broad same-run Astro-relative median timing
+ceiling. The latest successful hosted baseline (PR #8) measured a maximum of 5 / 42 resources and 75,733 / 2,081,648 resource bytes on home / Kitchen Sink; the guard allows 10 / 52 and 100,000 / 2,600,000 respectively. Two representative mobile article links also receive three fresh-context
+cold/warm trials, using 150 ms RTT and 250 KiB/s controlled loopback, cacheable
+gzip HTML, and the existing pinned font fixtures. The 2026-12-30 deployed artifact
+measured cold medians 821 / 954 ms and warm 431 / 422 ms (Figma / Penpot),
+8,888 / 11,194 encoded HTML bytes, 13 / 9–10 resource entries, and zero warm
+document transfer or redirects. Limits intentionally tolerate CI variance; they
+detect substantial regressions, not small performance changes. They are not
+claims about Internet latency or mobile device speeds. Review changes to budgets
+alongside the feature that warrants them.

@@ -1,0 +1,14 @@
+{
+  "/writing/figma-with-ai-agents/": {
+    "doc": 10500,
+    "resources": 17,
+    "cold_ms": 1800,
+    "warm_ms": 1000
+  },
+  "/writing/self-hosting-penpot/": {
+    "doc": 13000,
+    "resources": 14,
+    "cold_ms": 2000,
+    "warm_ms": 1000
+  }
+}

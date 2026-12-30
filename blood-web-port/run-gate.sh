@@ -18,6 +18,8 @@ blood-web-port/compile.sh native "$WORK/native-site" >"$OUT/native-compile.log" 
 blood-web-port/compile.sh web "$WORK/web-site" >"$OUT/web-compile.log" 2>&1
 "$WORK/native-site" "$WORK" "$WORK/blood-dist"
 "$WORK/web-site" "$WORK" "$WORK/web-dist"
+python blood-web-port/check-payload.py web-dist >"$OUT/payload-budget.json"
+python blood-web-port/test-payload.py web-dist >"$OUT/payload-tests.log" 2>&1
 for candidate in blood-dist web-dist;do python blood-port/check-code-colors.py dist "$candidate" >"$OUT/$candidate-code.json";done
 python blood-port/run-future-corpus.py "$WORK/native-site" "$OUT/future-native"
 python blood-port/run-future-corpus.py "$WORK/web-site" "$OUT/future-web"
@@ -27,6 +29,7 @@ python blood-web-port/bench/serve-range.py 4322 blood-dist >"$OUT/native-server.
 python blood-web-port/bench/serve-range.py 4323 web-dist >"$OUT/web-server.log" 2>&1 & C=$!
 sleep 1
 node blood-web-port/bench/browser.mjs "$OUT/browser"
+node blood-web-port/bench/mobile-navigation.mjs "$OUT/mobile-navigation"
 node blood-web-port/bench/css-motion.mjs "$OUT/css"
 python blood-web-port/bench/check-three-way.py "$WORK" "$OUT/browser" "$OUT/css" >"$OUT/three-way.json"
 kill "$A" "$B" "$C";wait "$A" "$B" "$C" 2>/dev/null || true;A=;B=;C=

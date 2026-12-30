@@ -27,6 +27,26 @@ def groups(vals,fields):
  return g
 x=json.loads((evidence/'browser-results.json').read_text())
 out={}
+# Existing interleaved fresh-context loads: fail on missing trials, runtime scripts,
+# and sustained severe timing regressions relative to the same-run Astro control.
+# The additive tolerance avoids a false failure on tiny/noisy loopback timings.
+from statistics import median
+for route, resource_cap, html_cap, js_cap, transfer_cap in (
+    ('/', 10, 28000, 2048, 100000),
+    ('/writing/kitchen-sink/', 52, 80000, 9000, 2600000),
+):
+    runs={n:[r for r in x['loads'] if r['route']==route and r['name']==n] for n in names}
+    for n, values in runs.items():
+        assert len(values)==8 and {r['repetition'] for r in values}==set(range(8)), (route,n)
+        assert all(not r['errors'] and r['fcp_ms'] is not None and r['load_ms']>0 for r in values), (route,n)
+    for r in runs['blood-web']:
+        assert not r['script_resources'] and r['resource_count']<=resource_cap, (route,r)
+        assert r['html_transfer_bytes']<=html_cap and r['inline_script_bytes']<=js_cap, (route,r)
+        assert r['resource_transfer_bytes']<=transfer_cap, (route,r)
+    for metric in ('fcp_ms','load_ms'):
+        a=median(r[metric] for r in runs['astro'])
+        b=median(r[metric] for r in runs['blood-web'])
+        assert b<=max(a*2,a+500), (route,metric,a,b)
 pages=[]
 for key,v in groups(x['pages'],['route','width']).items():
  for name in names[1:]:

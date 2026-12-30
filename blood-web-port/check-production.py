@@ -31,3 +31,10 @@ assert home.writing, "Missing homepage article links"
 assert set("https://raquezha.net" + link for link in home.writing) == routes - {"https://raquezha.net/"}, home.writing
 assert all(link.endswith("/") for link in home.writing), home.writing
 print("Homepage article links match canonical sitemap routes; no slash redirects.")
+
+# Deterministic browser payload guard on the exact deployment artifact.
+import runpy
+import json
+payload = runpy.run_path(str(Path(__file__).with_name('check-payload.py')))
+payload['check'](dist, json.loads(Path(__file__).with_name('payload-budget.json').read_text()))
+print('Browser payload budgets and intended WASM demos verified.')
