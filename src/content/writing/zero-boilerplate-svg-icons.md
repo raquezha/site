@@ -19,7 +19,7 @@ tags:
   - "gradle"
 ---
 <figure id="svg-icon-flow" style="margin: 18px 0 24px;">
-<div class="svgpack-strip" tabindex="0" aria-label="Four stages, scroll horizontally on narrow screens">
+<div class="svgpack-strip">
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-8 -6 916 200" width="916" height="200" role="img" aria-labelledby="svgpack-title svgpack-desc" style="width:100%;height:auto;display:block;">
 <title id="svgpack-title">From SVG to typed Compose icon</title>
 <desc id="svgpack-desc">A search SVG drops into a folder, Gradle sync generates a new Search member in DemoAppIconPack, and Android Studio autocomplete completes DemoAppIconPack.Search in an Icon call.</desc>
@@ -62,8 +62,19 @@ tags:
 @keyframes svgpack-arrow-two {0%,41%,100%{opacity:0;stroke-dashoffset:1} 41.1%{opacity:1;stroke-dashoffset:1} 49%{opacity:1;stroke-dashoffset:0} 52%{opacity:0;stroke-dashoffset:0}}
 @keyframes svgpack-arrow-three {0%,66%,100%{opacity:0;stroke-dashoffset:1} 66.1%{opacity:1;stroke-dashoffset:1} 74%{opacity:1;stroke-dashoffset:0} 77%{opacity:0;stroke-dashoffset:0}}
 #svg-icon-flow[data-paused="true"] [data-motion] {animation-play-state:paused;}
-#svg-icon-flow .svgpack-strip {overflow-x:auto;max-width:100%;scrollbar-width:thin;}
-#svg-icon-flow .svgpack-strip svg {min-width:640px;}
+#svg-icon-flow .svgpack-strip {width:100%;max-width:100%;min-width:0;}
+#svg-icon-flow .svgpack-strip > svg {width:100%;height:auto;min-width:0;max-width:100%;display:block;}
+#svg-icon-flow .svgpack-loop-return {display:none;}
+@media(max-width:600px) {
+ #svg-icon-flow[data-grid="true"] .svgpack-lower-right {transform:translate(-232px,212px);}
+ #svg-icon-flow[data-grid="true"] .svgpack-lower-left {transform:translate(-695px,212px);}
+ #svg-icon-flow[data-grid="true"] .svgpack-middle-arrow {transform:translate(415px,-256px) rotate(90deg);}
+ #svg-icon-flow[data-grid="true"] .svgpack-return-arrow {transform:translate(906px,368px) rotate(180deg);}
+ #svg-icon-flow[data-grid="true"] .svgpack-labels {font-size:17px;}
+ #svg-icon-flow[data-grid="true"] .svgpack-loop-return {display:block;}
+ #svg-icon-flow[data-grid="true"] #flow-arrow-return {animation-name:svgpack-arrow-return;}
+ @keyframes svgpack-arrow-return {0%,94%,100%{opacity:0;stroke-dashoffset:1} 94.1%{opacity:1;stroke-dashoffset:1} 98%{opacity:1;stroke-dashoffset:0}}
+}
 /* No visible playback UI; keyboard users retain a focus-visible pause mechanism. */
 #svg-icon-flow .svgpack-control:not(:focus-visible) {position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0;}
 #svg-icon-flow .svgpack-control:focus-visible {font:inherit;}
@@ -97,13 +108,13 @@ tags:
 <!-- Connector arrows, contained within the horizontal strip. -->
 <g fill="none" stroke="#a39d8d" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
   <path d="M210 78q9-1 22 0m-6-5 6 5-6 5"/>
-  <path d="M442 78q9-1 22 0m-6-5 6 5-6 5" transform="translate(-1 0)"/>
-  <path d="M674 78q9-1 22 0m-6-5 6 5-6 5" transform="translate(-1 0)"/>
+  <g class="svgpack-middle-arrow"><path d="M442 78q9-1 22 0m-6-5 6 5-6 5" transform="translate(-1 0)"/></g>
+  <g class="svgpack-return-arrow"><path d="M674 78q9-1 22 0m-6-5 6 5-6 5" transform="translate(-1 0)"/></g>
 </g>
 <g fill="none" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
  <path id="flow-arrow-one" data-motion="" class="svgpack-arrow-pulse" pathLength="1" d="M210 78q9-1 22 0m-6-5 6 5-6 5" stroke="#488eaa"/>
- <path id="flow-arrow-two" data-motion="" class="svgpack-arrow-pulse" pathLength="1" d="M442 78q9-1 22 0m-6-5 6 5-6 5" transform="translate(-1 0)" stroke="#60ae87"/>
- <path id="flow-arrow-three" data-motion="" class="svgpack-arrow-pulse" pathLength="1" d="M674 78q9-1 22 0m-6-5 6 5-6 5" transform="translate(-1 0)" stroke="#9275b8"/>
+ <g class="svgpack-middle-arrow"><path id="flow-arrow-two" data-motion="" class="svgpack-arrow-pulse" pathLength="1" d="M442 78q9-1 22 0m-6-5 6 5-6 5" transform="translate(-1 0)" stroke="#60ae87"/></g>
+ <g class="svgpack-return-arrow"><path id="flow-arrow-three" data-motion="" class="svgpack-arrow-pulse" pathLength="1" d="M674 78q9-1 22 0m-6-5 6 5-6 5" transform="translate(-1 0)" stroke="#9275b8"/></g>
 </g>
 <g id="flow-stage-two" class="svgpack-card" data-motion="">
 <g fill="#fff" stroke="#84867a" stroke-width="1.8" stroke-linejoin="round"><path d="M239 9q0-6 7-6l183 .4q7 0 7 7l-1 138q0 6-7 6l-183-.6q-7 0-7-7z"/></g>
@@ -121,7 +132,7 @@ tags:
   </g>
 </g>
 </g>
-<g id="flow-stage-three" class="svgpack-card" data-motion="">
+<g class="svgpack-lower-right"><g id="flow-stage-three" class="svgpack-card" data-motion="">
 <!-- Step three: the matching standalone collection and same new-icon pop. -->
 <g id="flow-pack" stroke-linejoin="round" stroke-linecap="round">
   <path d="M471 9q0-6 7-6l183 .4q7 0 7 7l-1 138q0 6-7 6l-183-.6q-7 0-7-7z" fill="#fff" stroke="#84867a" stroke-width="1.8"/>
@@ -143,7 +154,7 @@ tags:
   </g>
 </g>
 </g>
-<g id="flow-stage-four" class="svgpack-card" data-motion="">
+</g><g class="svgpack-lower-left"><g id="flow-stage-four" class="svgpack-card" data-motion="">
 <!-- Step four: identical outer frame, same typed autocomplete and final Kotlin call. -->
 <g stroke="#84867a" stroke-width="1.8" stroke-linejoin="round">
   <path d="M702 9q0-6 7-6l183 .4q7 0 7 7l-1 138q0 6-7 6l-183-.6q-7 0-7-7z" fill="#fff"/>
@@ -171,11 +182,15 @@ tags:
   </g>
 </g>
 </g>
-<g fill="#41413b" font-family="system-ui,sans-serif" font-size="17" font-weight="550" text-anchor="middle">
+</g><g class="svgpack-loop-return" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
+ <path d="M105 205v-18m-5 5 5-5 5 5" stroke="#a39d8d" stroke-width="1.9"/>
+ <path id="flow-arrow-return" data-motion="" class="svgpack-arrow-pulse" pathLength="1" d="M105 205v-18m-5 5 5-5 5 5" stroke="#9275b8" stroke-width="3.1"/>
+</g>
+<g class="svgpack-labels" fill="#41413b" font-family="system-ui,sans-serif" font-size="17" font-weight="550" text-anchor="middle">
   <text x="105" y="177">1. Drop SVG</text>
   <text x="337" y="177">2. Gradle sync</text>
-  <text x="569" y="177">3. Your icon pack</text>
-  <text x="800" y="177">4. Use in Kotlin</text>
+  <text class="svgpack-lower-right" x="569" y="177">3. Your icon pack</text>
+  <text class="svgpack-lower-left" x="800" y="177">4. Use in Kotlin</text>
 </g>
 </svg>
 </div>
@@ -185,6 +200,17 @@ tags:
 (function() {
   const flow = document.getElementById("svg-icon-flow");
   if (!flow) return;
+  const layout = window.matchMedia("(max-width: 600px)");
+  const canvas = flow.querySelector(".svgpack-strip > svg");
+  function fitGrid() {
+    const mobile = layout.matches;
+    flow.setAttribute("data-grid", mobile ? "true" : "false");
+    canvas.setAttribute("viewBox", mobile ? "-8 -6 452 412" : "-8 -6 916 200");
+    canvas.setAttribute("width", mobile ? "452" : "916");
+    canvas.setAttribute("height", mobile ? "412" : "200");
+  }
+  layout.addEventListener("change", fitGrid);
+  fitGrid();
   const button = flow.querySelector(".svgpack-control");
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let playing = !reduced;
@@ -202,7 +228,7 @@ tags:
 
 Zero boilerplate. That was the idea when I started working on SVG icons for our Compose Multiplatform apps. Whenever a designer exports an icon from Figma, we already have the file. Why should I have to convert it and write more code just to use it?
 
-<span class="mark-circle">As an Android developer</span>, I'm used to importing an <span style="white-space: nowrap;">SVG<img src="/doodle-svg.svg" width="18" height="18" alt="" aria-hidden="true" class="inline-doodle" style="margin-inline: 0;" /></span> into <span style="white-space: nowrap;">Android Studio<img src="/doodle-android-studio.svg" width="18" height="18" alt="" aria-hidden="true" class="inline-doodle" style="margin-inline: 0;" /></span> and getting an XML vector drawable out of it. Now that we share more of our UI between <span style="white-space: nowrap;">Android<img src="/doodle-android.svg" width="18" height="18" alt="" aria-hidden="true" class="inline-doodle" style="margin-inline: 0;" /></span> and <span style="white-space: nowrap;">iOS<img src="/doodle-ios.svg" width="18" height="18" alt="" aria-hidden="true" class="inline-doodle" style="margin-inline: 0;" /></span>, I wanted to use the same icon directly from `commonMain`.
+As an Android developer, I'm used to importing an <span style="white-space: nowrap;">SVG<img src="/doodle-svg.svg" width="18" height="18" alt="" aria-hidden="true" class="inline-doodle" style="margin-inline: 0;" /></span> into <span style="white-space: nowrap;">Android Studio<img src="/doodle-android-studio.svg" width="18" height="18" alt="" aria-hidden="true" class="inline-doodle" style="margin-inline: 0;" /></span> and getting an XML vector drawable out of it. Now that we share more of our UI between <span style="white-space: nowrap;">Android<img src="/doodle-android.svg" width="18" height="18" alt="" aria-hidden="true" class="inline-doodle" style="margin-inline: 0;" /></span> and <span style="white-space: nowrap;">iOS<img src="/doodle-ios.svg" width="18" height="18" alt="" aria-hidden="true" class="inline-doodle" style="margin-inline: 0;" /></span>, I wanted to use the same icon directly from `commonMain`.
 
 So I tried to make <span style="white-space: nowrap;">Gradle<img src="/doodle-gradle.svg" width="18" height="18" alt="" aria-hidden="true" class="inline-doodle" style="margin-inline: 0;" /></span> do the conversion for us. I wanted the original export to remain the only thing we maintain when adding an icon.
 
