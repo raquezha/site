@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -26,8 +26,7 @@ jobs:
           cache: npm
       - name: Install compiler prerequisites
         run: |
-          sudo apt-get update
-          sudo apt-get install -y clang lld
+          bash .github/scripts/ensure-system-tools.sh compiler
           npm ci --no-audit --no-fund
       - name: Install checksum-verified Blood compiler
         run: |

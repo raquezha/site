@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   parity:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -15,13 +15,36 @@ jobs:
         with:
           node-version: "24"
           cache: npm
+      - name: Verify optional apt cache safeguards
+        run: python -m unittest discover -s .github/scripts -p test_apt_archive_cache.py
+      - name: Identify apt cache scope
+        id: apt-scope
+        run: echo "image=${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
+      - name: Restore downloaded apt archives
+        id: apt-cache
+        uses: actions/cache/restore@v4
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/apt-deb-cache
+          key: apt-debs-v1-ubuntu-26.04-${{ runner.arch }}-${{ steps.apt-scope.outputs.image }}-${{ hashFiles('package-lock.json', '.github/scripts/apt-archive-cache.py', '.github/scripts/ensure-system-tools.sh') }}
       - name: Install verification tools
         run: |
-          sudo apt-get update
-          sudo apt-get install -y clang lld ffmpeg
+          # A cache is optional. Only restore bytes verified against a fresh,
+          # authenticated APT index; ordinary download/install is the fallback.
+          if sudo apt-get update -o APT::Update::Error-Mode=any; then
+            python .github/scripts/apt-archive-cache.py restore "$RUNNER_TEMP/apt-deb-cache" || echo "APT archive reuse unavailable; using normal APT downloads."
+          else
+            echo "Fresh APT index unavailable; do not restore archives."
+            sudo apt-get update
+          fi
+          bash .github/scripts/ensure-system-tools.sh parity index-ready
           python -m pip install pillow lxml
           npm ci --no-audit --no-fund
           npx playwright install --with-deps chromium
+      - name: Collect downloaded apt archives
+        if: steps.apt-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        run: python .github/scripts/apt-archive-cache.py collect "$RUNNER_TEMP/apt-deb-cache"
       - name: Install checksum-verified Blood compiler
         run: |
           blood-web-port/setup-toolchain.sh "$RUNNER_TEMP/blood-toolchain"
@@ -36,3 +59,10 @@ jobs:
         with:
           name: blood-evidence
           path: ${{ runner.temp }}/blood-evidence
+      - name: Save downloaded apt archives after passing verification
+        if: success() && steps.apt-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/apt-deb-cache
+          key: apt-debs-v1-ubuntu-26.04-${{ runner.arch }}-${{ steps.apt-scope.outputs.image }}-${{ hashFiles('package-lock.json', '.github/scripts/apt-archive-cache.py', '.github/scripts/ensure-system-tools.sh') }}
