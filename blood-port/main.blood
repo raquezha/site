@@ -165,7 +165,7 @@ priv fn rows(posts: Vec<Post>, section: str, heading: str, offset: u64) -> (str,
         let title_attr = if p.short_title != p.title { " title=\"${html.escape_attr(p.title)}\"" } else { "" }
         let stagger = count+offset
         let short = html.escape_text(p.short_title)
-        out.push("<li style=\"--stagger: $stagger\"><a href=\"/writing/${p.slug}\"$title_attr><span class=\"post-year\" aria-hidden=\"$hidden\">$year_text</span><span class=\"title\">$short</span><time class=\"post-date\" datetime=\"${p.date}\" data-date=\"${p.date}\">$day_month</time></a></li>")
+        out.push("<li style=\"--stagger: $stagger\"><a href=\"/writing/${p.slug}/\"$title_attr><span class=\"post-year\" aria-hidden=\"$hidden\">$year_text</span><span class=\"title\">$short</span><time class=\"post-date\" datetime=\"${p.date}\" data-date=\"${p.date}\">$day_month</time></a></li>")
         last_year = year
         count += 1u64
     }

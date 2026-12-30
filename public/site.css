@@ -477,7 +477,8 @@ body {
   line-height: var(--type-home-footer-lh); /* 18px */
   letter-spacing: var(--type-home-footer-tracking); /* 0 */
 }
-.is-home .footer { flex-wrap: wrap; }
+.is-home .footer { flex-wrap: nowrap; }
+.is-home .footer .footer-location, .is-home .footer .footer-cat-slot { flex: 0 0 auto; white-space: nowrap; }
 .is-home .footer .blood-signature {
   display: inline-flex;
   align-items: center;

@@ -1,5 +1,6 @@
 """Verify the static deployment artifact and domain."""
 from pathlib import Path
+from html.parser import HTMLParser
 import sys
 import xml.etree.ElementTree as ET
 
@@ -13,3 +14,20 @@ for route in routes:
     rel = route.removeprefix("https://raquezha.net/").strip("/")
     assert (dist / rel / "index.html").is_file(), route
 print(f"Production artifact verified: {len(routes)} sitemap routes and CNAME.")
+
+# Canonical homepage article URLs must not incur a directory redirect.
+class HomeLinks(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.writing = []
+    def handle_starttag(self, tag, attrs):
+        if tag == "a":
+            href = dict(attrs).get("href", "")
+            if href.startswith("/writing/"):
+                self.writing.append(href)
+home = HomeLinks()
+home.feed((dist / "index.html").read_text())
+assert home.writing, "Missing homepage article links"
+assert set("https://raquezha.net" + link for link in home.writing) == routes - {"https://raquezha.net/"}, home.writing
+assert all(link.endswith("/") for link in home.writing), home.writing
+print("Homepage article links match canonical sitemap routes; no slash redirects.")

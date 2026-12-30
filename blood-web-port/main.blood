@@ -47,7 +47,7 @@ priv fn post_rows(mut v: web.View<web.NoMsg>, posts: Vec<Post>, section: str, he
         let show=year!=last_year
         let stagger=count+offset
         let _=v.open("li");v.style_attr("--stagger: $stagger")
-        let _=v.open("a");v.attr("href","/writing/${p.slug}")
+        let _=v.open("a");v.attr("href","/writing/${p.slug}/")
         if p.short_title!=p.title {v.attr("title",p.title)}
         let _=v.open("span");v.class("post-year");v.attr("aria-hidden",if show{"false"}else{"true"});v.text(if show{year.clone()}else{""});v.close()
         let _=v.open("span");v.class("title");v.text(p.short_title);v.close()
