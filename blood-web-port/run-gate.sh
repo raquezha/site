@@ -12,6 +12,8 @@ trap cleanup EXIT
 for p in src public media tests tokens astro.config.mjs package.json package-lock.json tsconfig.json blood-port blood-web-port; do cp -a "$ROOT/$p" "$WORK/"; done
 cd "$WORK"
 export ASTRO_TELEMETRY_DISABLED=1
+python blood-web-port/test-author-preflight.py >"$OUT/author-preflight-tests.log" 2>&1
+python "$ROOT/blood-web-port/test-author-smoke.py" >"$OUT/author-preflight-smoke.log" 2>&1
 npm ci --no-audit --no-fund >"$OUT/npm-ci.log" 2>&1
 npm run build >"$OUT/astro-build.log" 2>&1
 blood-web-port/compile.sh native "$WORK/native-site" >"$OUT/native-compile.log" 2>&1
