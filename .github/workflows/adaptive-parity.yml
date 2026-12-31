@@ -1,0 +1,374 @@
+name: Adaptive parity timing
+on:
+  push:
+    branches: [experiment/adaptive-parity]
+permissions:
+  contents: read
+jobs:
+  full:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    outputs:
+      inputs: ${{ steps.proof.outputs.inputs }}
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+      manifest: ${{ steps.proof.outputs.manifest }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: current-parity-v1-${{ github.job }}-${{ hashFiles('package-lock.json') }}
+      - name: Install verification tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld ffmpeg
+          python -m pip install pillow lxml
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Install checksum-verified Blood compiler
+        run: |
+          blood-web-port/setup-toolchain.sh "$RUNNER_TEMP/blood-toolchain"
+          echo "BLOOD=$RUNNER_TEMP/blood-toolchain/blood" >> "$GITHUB_ENV"
+      - name: Resolve Chromium path
+        run: |
+          echo "CHROMIUM=$(node --input-type=module -e 'import {chromium} from "playwright";console.log(chromium.executablePath())')" >> "$GITHUB_ENV"
+      - name: Verify actual site and future cases
+        run: blood-web-port/run-gate.sh "$RUNNER_TEMP/blood-evidence" full
+      - id: proof
+        run: |
+          python3 blood-web-port/bench/evidence-manifest.py create "$RUNNER_TEMP/blood-evidence"
+          cd "$RUNNER_TEMP/blood-evidence"
+          echo "manifest=$(sha256sum evidence-manifest.json | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          if [[ full != legacy ]]; then jq .summary three-way.json; fi
+          if [[ full != full ]]; then echo "inputs=$(sha256sum inputs.txt | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/upload-artifact@v4
+        id: upload
+        if: always()
+        with:
+          name: blood-${{ github.job }}-${{ github.run_attempt }}
+          retention-days: 2
+          if-no-files-found: error
+          path: ${{ runner.temp }}/blood-evidence
+
+  preflight:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    outputs:
+      mode: ${{ steps.decide.outputs.mode }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test cache and join safeguards
+        run: |
+          python3 -m unittest discover -s .github/scripts -p test_apt_archive_cache.py
+          python3 .github/scripts/test-adaptive-cache.py
+          python3 .github/scripts/test-adaptive-guard.py
+      - name: Identify runner image
+        id: apt-scope
+        run: echo "image=${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        id: apt-cache
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/apt-deb-cache
+          key: adaptive-apt-v1-${{ runner.arch }}-${{ steps.apt-scope.outputs.image }}-${{ hashFiles('package-lock.json', '.github/scripts/apt-archive-cache.py', '.github/scripts/ensure-system-tools.sh', '.github/scripts/adaptive-cache-manifest.py') }}
+      - name: Select test path
+        id: decide
+        env:
+          CACHE_HIT: ${{ steps.apt-cache.outputs.cache-hit }}
+        run: |
+          mode=serial
+          if [[ "$CACHE_HIT" == true ]] && count=$(python3 .github/scripts/adaptive-cache-manifest.py verify "$RUNNER_TEMP/apt-deb-cache") &&
+             timeout 45s sudo apt-get update -o APT::Update::Error-Mode=any; then
+            if result=$(timeout 45s python3 .github/scripts/apt-archive-cache.py restore "$RUNNER_TEMP/apt-deb-cache"); then
+              echo "$result"
+              if [[ "$result" == *"Restored $count signed-index-verified apt archives"* && "$result" == *"rejected 0."* ]]; then
+                mode=parallel
+              fi
+            fi
+          fi
+          echo "Selected $mode"
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+
+  serial:
+    needs: preflight
+    if: needs.preflight.outputs.mode == 'serial'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    outputs:
+      inputs: ${{ steps.proof.outputs.inputs }}
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+      manifest: ${{ steps.proof.outputs.manifest }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: current-parity-v1-${{ github.job }}-${{ hashFiles('package-lock.json') }}
+      - name: Test archive verification
+        run: python -m unittest discover -s .github/scripts -p test_apt_archive_cache.py
+      - name: Identify runner image
+        id: apt-scope
+        run: echo "image=${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        id: apt-cache
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/apt-deb-cache
+          key: adaptive-apt-v1-${{ runner.arch }}-${{ steps.apt-scope.outputs.image }}-${{ hashFiles('package-lock.json', '.github/scripts/apt-archive-cache.py', '.github/scripts/ensure-system-tools.sh', '.github/scripts/adaptive-cache-manifest.py') }}
+      - name: Install verification tools
+        run: |
+          if sudo apt-get update -o APT::Update::Error-Mode=any; then
+            python .github/scripts/apt-archive-cache.py restore "$RUNNER_TEMP/apt-deb-cache" || echo "Cache unavailable; use normal downloads."
+          else
+            sudo apt-get update
+          fi
+          bash .github/scripts/ensure-system-tools.sh parity index-ready
+          python -m pip install pillow lxml
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Collect downloaded apt archives
+        if: steps.apt-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        run: |
+          python .github/scripts/apt-archive-cache.py collect "$RUNNER_TEMP/apt-deb-cache"
+          python .github/scripts/adaptive-cache-manifest.py create "$RUNNER_TEMP/apt-deb-cache"
+      - name: Install checksum-verified Blood compiler
+        run: |
+          blood-web-port/setup-toolchain.sh "$RUNNER_TEMP/blood-toolchain"
+          echo "BLOOD=$RUNNER_TEMP/blood-toolchain/blood" >> "$GITHUB_ENV"
+      - name: Resolve Chromium path
+        run: |
+          echo "CHROMIUM=$(node --input-type=module -e 'import {chromium} from "playwright";console.log(chromium.executablePath())')" >> "$GITHUB_ENV"
+      - name: Verify actual site and future cases
+        run: blood-web-port/run-gate.sh "$RUNNER_TEMP/blood-evidence" full
+      - id: proof
+        run: |
+          python3 blood-web-port/bench/evidence-manifest.py create "$RUNNER_TEMP/blood-evidence"
+          cd "$RUNNER_TEMP/blood-evidence"
+          echo "manifest=$(sha256sum evidence-manifest.json | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          jq .summary three-way.json
+      - uses: actions/upload-artifact@v4
+        id: upload
+        if: always()
+        with:
+          name: blood-${{ github.job }}-${{ github.run_attempt }}
+          retention-days: 2
+          if-no-files-found: error
+          path: ${{ runner.temp }}/blood-evidence
+
+      - name: Save downloaded apt archives after successful gate
+        if: success() && steps.apt-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/apt-deb-cache
+          key: adaptive-apt-v1-${{ runner.arch }}-${{ steps.apt-scope.outputs.image }}-${{ hashFiles('package-lock.json', '.github/scripts/apt-archive-cache.py', '.github/scripts/ensure-system-tools.sh', '.github/scripts/adaptive-cache-manifest.py') }}
+
+  browser:
+    needs: preflight
+    if: needs.preflight.outputs.mode == 'parallel'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    outputs:
+      inputs: ${{ steps.proof.outputs.inputs }}
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+      manifest: ${{ steps.proof.outputs.manifest }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: current-parity-v1-${{ github.job }}-${{ hashFiles('package-lock.json') }}
+      - name: Test archive verification
+        run: python -m unittest discover -s .github/scripts -p test_apt_archive_cache.py
+      - name: Identify runner image
+        id: apt-scope
+        run: echo "image=${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        id: apt-cache
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/apt-deb-cache
+          key: adaptive-apt-v1-${{ runner.arch }}-${{ steps.apt-scope.outputs.image }}-${{ hashFiles('package-lock.json', '.github/scripts/apt-archive-cache.py', '.github/scripts/ensure-system-tools.sh', '.github/scripts/adaptive-cache-manifest.py') }}
+      - name: Install verification tools
+        run: |
+          if sudo apt-get update -o APT::Update::Error-Mode=any; then
+            python .github/scripts/apt-archive-cache.py restore "$RUNNER_TEMP/apt-deb-cache" || echo "Cache unavailable; use normal downloads."
+          else
+            sudo apt-get update
+          fi
+          bash .github/scripts/ensure-system-tools.sh parity index-ready
+          python -m pip install pillow lxml
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Collect downloaded apt archives
+        if: steps.apt-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        run: |
+          python .github/scripts/apt-archive-cache.py collect "$RUNNER_TEMP/apt-deb-cache"
+          python .github/scripts/adaptive-cache-manifest.py create "$RUNNER_TEMP/apt-deb-cache"
+      - name: Install checksum-verified Blood compiler
+        run: |
+          blood-web-port/setup-toolchain.sh "$RUNNER_TEMP/blood-toolchain"
+          echo "BLOOD=$RUNNER_TEMP/blood-toolchain/blood" >> "$GITHUB_ENV"
+      - name: Resolve Chromium path
+        run: |
+          echo "CHROMIUM=$(node --input-type=module -e 'import {chromium} from "playwright";console.log(chromium.executablePath())')" >> "$GITHUB_ENV"
+      - name: Verify actual site and future cases
+        run: blood-web-port/run-gate.sh "$RUNNER_TEMP/blood-evidence" browser
+      - id: proof
+        run: |
+          python3 blood-web-port/bench/evidence-manifest.py create "$RUNNER_TEMP/blood-evidence"
+          cd "$RUNNER_TEMP/blood-evidence"
+          echo "manifest=$(sha256sum evidence-manifest.json | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          if [[ browser != legacy ]]; then jq .summary three-way.json; fi
+          if [[ browser != full ]]; then echo "inputs=$(sha256sum inputs.txt | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/upload-artifact@v4
+        id: upload
+        if: always()
+        with:
+          name: blood-${{ github.job }}-${{ github.run_attempt }}
+          retention-days: 2
+          if-no-files-found: error
+          path: ${{ runner.temp }}/blood-evidence
+
+      - name: Save downloaded apt archives after successful gate
+        if: success() && steps.apt-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/apt-deb-cache
+          key: adaptive-apt-v1-${{ runner.arch }}-${{ steps.apt-scope.outputs.image }}-${{ hashFiles('package-lock.json', '.github/scripts/apt-archive-cache.py', '.github/scripts/ensure-system-tools.sh', '.github/scripts/adaptive-cache-manifest.py') }}
+
+  legacy:
+    needs: preflight
+    if: needs.preflight.outputs.mode == 'parallel'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    outputs:
+      inputs: ${{ steps.proof.outputs.inputs }}
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+      manifest: ${{ steps.proof.outputs.manifest }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: current-parity-v1-${{ github.job }}-${{ hashFiles('package-lock.json') }}
+      - name: Test archive verification
+        run: python -m unittest discover -s .github/scripts -p test_apt_archive_cache.py
+      - name: Identify runner image
+        id: apt-scope
+        run: echo "image=${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        id: apt-cache
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/apt-deb-cache
+          key: adaptive-apt-v1-${{ runner.arch }}-${{ steps.apt-scope.outputs.image }}-${{ hashFiles('package-lock.json', '.github/scripts/apt-archive-cache.py', '.github/scripts/ensure-system-tools.sh', '.github/scripts/adaptive-cache-manifest.py') }}
+      - name: Install verification tools
+        run: |
+          if sudo apt-get update -o APT::Update::Error-Mode=any; then
+            python .github/scripts/apt-archive-cache.py restore "$RUNNER_TEMP/apt-deb-cache" || echo "Cache unavailable; use normal downloads."
+          else
+            sudo apt-get update
+          fi
+          bash .github/scripts/ensure-system-tools.sh parity index-ready
+          python -m pip install pillow lxml
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Collect downloaded apt archives
+        if: steps.apt-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        run: |
+          python .github/scripts/apt-archive-cache.py collect "$RUNNER_TEMP/apt-deb-cache"
+          python .github/scripts/adaptive-cache-manifest.py create "$RUNNER_TEMP/apt-deb-cache"
+      - name: Install checksum-verified Blood compiler
+        run: |
+          blood-web-port/setup-toolchain.sh "$RUNNER_TEMP/blood-toolchain"
+          echo "BLOOD=$RUNNER_TEMP/blood-toolchain/blood" >> "$GITHUB_ENV"
+      - name: Resolve Chromium path
+        run: |
+          echo "CHROMIUM=$(node --input-type=module -e 'import {chromium} from "playwright";console.log(chromium.executablePath())')" >> "$GITHUB_ENV"
+      - name: Verify actual site and future cases
+        run: blood-web-port/run-gate.sh "$RUNNER_TEMP/blood-evidence" legacy
+      - id: proof
+        run: |
+          python3 blood-web-port/bench/evidence-manifest.py create "$RUNNER_TEMP/blood-evidence"
+          cd "$RUNNER_TEMP/blood-evidence"
+          echo "manifest=$(sha256sum evidence-manifest.json | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          if [[ legacy != legacy ]]; then jq .summary three-way.json; fi
+          if [[ legacy != full ]]; then echo "inputs=$(sha256sum inputs.txt | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/upload-artifact@v4
+        id: upload
+        if: always()
+        with:
+          name: blood-${{ github.job }}-${{ github.run_attempt }}
+          retention-days: 2
+          if-no-files-found: error
+          path: ${{ runner.temp }}/blood-evidence
+
+      - name: Save downloaded apt archives after successful gate
+        if: success() && steps.apt-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/apt-deb-cache
+          key: adaptive-apt-v1-${{ runner.arch }}-${{ steps.apt-scope.outputs.image }}-${{ hashFiles('package-lock.json', '.github/scripts/apt-archive-cache.py', '.github/scripts/ensure-system-tools.sh', '.github/scripts/adaptive-cache-manifest.py') }}
+
+  candidate:
+    if: always()
+    needs: [preflight, serial, browser, legacy]
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require exactly one complete path
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: python3 .github/scripts/adaptive-guard.py
+      - uses: actions/download-artifact@v4
+        if: needs.preflight.outputs.mode == 'serial'
+        with:
+          artifact-ids: ${{ needs.serial.outputs.artifact }}
+          path: evidence/serial
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        if: needs.preflight.outputs.mode == 'parallel'
+        with:
+          artifact-ids: ${{ needs.browser.outputs.artifact }}
+          path: evidence/browser
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        if: needs.preflight.outputs.mode == 'parallel'
+        with:
+          artifact-ids: ${{ needs.legacy.outputs.artifact }}
+          path: evidence/legacy
+          merge-multiple: true
+      - name: Verify downloaded evidence
+        env:
+          MODE: ${{ needs.preflight.outputs.mode }}
+          SERIAL_MANIFEST: ${{ needs.serial.outputs.manifest }}
+          BROWSER_MANIFEST: ${{ needs.browser.outputs.manifest }}
+          LEGACY_MANIFEST: ${{ needs.legacy.outputs.manifest }}
+        run: |
+          if [[ "$MODE" == serial ]]; then
+            echo "$SERIAL_MANIFEST  evidence/serial/evidence-manifest.json" | sha256sum -c
+            python3 blood-web-port/bench/evidence-manifest.py verify evidence/serial
+          else
+            echo "$BROWSER_MANIFEST  evidence/browser/evidence-manifest.json" | sha256sum -c
+            echo "$LEGACY_MANIFEST  evidence/legacy/evidence-manifest.json" | sha256sum -c
+            python3 blood-web-port/bench/evidence-manifest.py verify evidence/browser
+            python3 blood-web-port/bench/evidence-manifest.py verify evidence/legacy
+          fi
