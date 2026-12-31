@@ -1,0 +1,103 @@
+name: Shared runner timing
+on:
+  push:
+    branches: [experiment/shared-runner]
+permissions:
+  contents: read
+jobs:
+  full:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    outputs:
+      inputs: ${{ steps.proof.outputs.inputs }}
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+      manifest: ${{ steps.proof.outputs.manifest }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: current-parity-v1-${{ github.job }}-${{ hashFiles('package-lock.json') }}
+      - name: Install verification tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld ffmpeg
+          python -m pip install pillow lxml
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Install checksum-verified Blood compiler
+        run: |
+          blood-web-port/setup-toolchain.sh "$RUNNER_TEMP/blood-toolchain"
+          echo "BLOOD=$RUNNER_TEMP/blood-toolchain/blood" >> "$GITHUB_ENV"
+      - name: Resolve Chromium path
+        run: |
+          echo "CHROMIUM=$(node --input-type=module -e 'import {chromium} from "playwright";console.log(chromium.executablePath())')" >> "$GITHUB_ENV"
+      - name: Verify actual site and future cases
+        run: blood-web-port/run-gate.sh "$RUNNER_TEMP/blood-evidence" full
+      - id: proof
+        run: |
+          python3 blood-web-port/bench/evidence-manifest.py create "$RUNNER_TEMP/blood-evidence"
+          cd "$RUNNER_TEMP/blood-evidence"
+          echo "manifest=$(sha256sum evidence-manifest.json | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          if [[ full != legacy ]]; then jq .summary three-way.json; fi
+          if [[ full != full ]]; then echo "inputs=$(sha256sum inputs.txt | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/upload-artifact@v4
+        id: upload
+        if: always()
+        with:
+          name: blood-${{ github.job }}-${{ github.run_attempt }}
+          retention-days: 2
+          if-no-files-found: error
+          path: ${{ runner.temp }}/blood-evidence
+
+  shared:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    outputs:
+      inputs: ${{ steps.proof.outputs.inputs }}
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+      manifest: ${{ steps.proof.outputs.manifest }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: current-parity-v1-${{ github.job }}-${{ hashFiles('package-lock.json') }}
+      - name: Install verification tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld ffmpeg
+          python -m pip install pillow lxml
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Install checksum-verified Blood compiler
+        run: |
+          blood-web-port/setup-toolchain.sh "$RUNNER_TEMP/blood-toolchain"
+          echo "BLOOD=$RUNNER_TEMP/blood-toolchain/blood" >> "$GITHUB_ENV"
+      - name: Resolve Chromium path
+        run: |
+          echo "CHROMIUM=$(node --input-type=module -e 'import {chromium} from "playwright";console.log(chromium.executablePath())')" >> "$GITHUB_ENV"
+      - name: Verify actual site and future cases
+        run: bash blood-web-port/run-shared-gate.sh "$RUNNER_TEMP/blood-evidence"
+      - id: proof
+        run: |
+          python3 blood-web-port/bench/evidence-manifest.py create "$RUNNER_TEMP/blood-evidence"
+          cd "$RUNNER_TEMP/blood-evidence"
+          echo "manifest=$(sha256sum evidence-manifest.json | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          if [[ full != legacy ]]; then jq .summary three-way.json; fi
+          if [[ full != full ]]; then echo "inputs=$(sha256sum inputs.txt | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/upload-artifact@v4
+        id: upload
+        if: always()
+        with:
+          name: blood-${{ github.job }}-${{ github.run_attempt }}
+          retention-days: 2
+          if-no-files-found: error
+          path: ${{ runner.temp }}/blood-evidence
+

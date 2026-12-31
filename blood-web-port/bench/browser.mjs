@@ -38,6 +38,9 @@ function frameTimes(src){
 const records={videos:[],scenes:[],loads:[],pages:[],articleFrames:[],composeArticle:[]};
 const pagesOnly=process.argv.includes('--pages-only');
 const mediaOnly=process.argv.includes('--media-only');
+const loadsOnly=process.argv.includes('--loads-only');
+const skipLoads=process.argv.includes('--skip-loads');
+if ((loadsOnly && skipLoads) || ((loadsOnly || skipLoads) && (pagesOnly || mediaOnly))) throw Error('Incompatible browser modes');
 const save=async()=>fs.writeFile(path.join(out,'browser-results.json'),JSON.stringify(records,null,2));
 const hash=b=>createHash('sha256').update(b).digest('hex');
 async function context(width=1440,motion='reduce'){
@@ -46,7 +49,7 @@ async function context(width=1440,motion='reduce'){
 }
 try {
  // Interleaved browser load trials; fresh contexts; local network and pinned fonts.
- if (!pagesOnly&&!mediaOnly) for (let i=0;i<8;i++) for (const route of ['/','/writing/kitchen-sink/']) for(let j=0;j<3;j++){
+ if (!pagesOnly&&!mediaOnly&&!skipLoads) for (let i=0;i<8;i++) for (const route of ['/','/writing/kitchen-sink/']) for(let j=0;j<3;j++){
    const [name,url]=variants[(i+j)%3];const c=await context();const p=await c.newPage();
    await p.addInitScript(()=>{window.__lcp=0;new PerformanceObserver(l=>{for(const e of l.getEntries())window.__lcp=e.startTime}).observe({type:'largest-contentful-paint',buffered:true})});
    const errors=[];p.on('pageerror',e=>errors.push(e.message));
@@ -55,6 +58,7 @@ try {
    records.loads.push({name,route,repetition:i,errors,...m});await c.close();
  }
  await save();
+ if (!loadsOnly) {
  // Whole-site screenshots and browser structure at desktop/mobile/small mobile, not only current posts.
  const routes=['/','/404.html',...(await fs.readdir('dist/writing',{withFileTypes:true})).filter(x=>x.isDirectory()).map(x=>'/writing/'+x.name+'/'),'/writing/kitchen-sink/iframe/#cpu-race'];
  if(!mediaOnly) for(const width of [1440,390,320]) for(const route of routes) for(const [name,url] of variants){
@@ -130,5 +134,6 @@ try {
    records.scenes.push({name,scene,width,samples,callbacks,distinctFrames:new Set(samples.map(x=>x.sha256)).size});
   }catch(e){records.scenes.push({name,scene,width,error:String(e)})}
   await c.close();await save();
+ }
  }
 }finally{await browser.close();await save()}
