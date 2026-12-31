@@ -1,0 +1,43 @@
+name: Browser cache timing
+on:
+  push:
+    branches: [experiment/browser-cache-timing]
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: npm ci --no-audit --no-fund
+      - name: Download fresh Playwright Chromium
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/browser-fresh
+        run: npx playwright install chromium
+      - name: Restore browser cache for measurement only
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/browser-cache
+          key: browser-measure-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+      - name: Compare cached bytes with fresh download
+        env:
+          HIT: ${{ steps.cache.outputs.cache-hit }}
+        run: |
+          if [[ "$HIT" == true ]]; then
+            python3 .github/scripts/browser-file-manifest.py "$RUNNER_TEMP/browser-fresh" > "$RUNNER_TEMP/fresh.json"
+            python3 .github/scripts/browser-file-manifest.py "$RUNNER_TEMP/browser-cache" > "$RUNNER_TEMP/cached.json"
+            cmp "$RUNNER_TEMP/fresh.json" "$RUNNER_TEMP/cached.json"
+          else
+            cp -a "$RUNNER_TEMP/browser-fresh" "$RUNNER_TEMP/browser-cache"
+          fi
+      - name: Save browser cache
+        if: success() && steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/browser-cache
+          key: browser-measure-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
