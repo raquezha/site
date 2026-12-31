@@ -28,6 +28,7 @@ python blood-web-port/bench/serve-range.py 4321 dist >"$OUT/astro-server.log" 2>
 python blood-web-port/bench/serve-range.py 4322 blood-dist >"$OUT/native-server.log" 2>&1 & B=$!
 python blood-web-port/bench/serve-range.py 4323 web-dist >"$OUT/web-server.log" 2>&1 & C=$!
 sleep 1
+node blood-web-port/bench/test-scene-readiness.mjs >"$OUT/scene-readiness-tests.log"
 node blood-web-port/bench/browser.mjs "$OUT/browser"
 node blood-web-port/bench/mobile-navigation.mjs "$OUT/mobile-navigation"
 node blood-web-port/bench/css-motion.mjs "$OUT/css"
