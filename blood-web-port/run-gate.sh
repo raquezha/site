@@ -32,6 +32,7 @@ node blood-web-port/bench/browser.mjs "$OUT/browser"
 node blood-web-port/bench/mobile-navigation.mjs "$OUT/mobile-navigation"
 node blood-web-port/bench/css-motion.mjs "$OUT/css"
 python blood-web-port/bench/check-three-way.py "$WORK" "$OUT/browser" "$OUT/css" >"$OUT/three-way.json"
+python blood-web-port/bench/test-inventory.py "$WORK" "$OUT/browser" "$OUT/css" >"$OUT/inventory-tests.log"
 kill "$A" "$B" "$C";wait "$A" "$B" "$C" 2>/dev/null || true;A=;B=;C=
 # Re-run the existing site's original 29 tests for the web candidate.
 mv blood-dist native-dist;ln -s web-dist blood-dist
