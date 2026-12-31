@@ -44,6 +44,13 @@ node blood-web-port/bench/test-scene-readiness.mjs >"$OUT/scene-readiness-tests.
 # Run all load and mobile performance measurements before concurrent test work.
 node blood-web-port/bench/browser.mjs "$OUT/load-trials" --loads-only
 node blood-web-port/bench/mobile-navigation.mjs "$OUT/mobile-navigation"
+# Keep the interaction-sensitive original UX tests free of concurrent browser work.
+(
+  cd "$LEGACY_WORK"
+  mv blood-dist native-dist; ln -s web-dist blood-dist
+  export ASTRO_PORT=4431 BLOOD_PORT=4432 ASTRO_URL=http://127.0.0.1:4431 BLOOD_URL=http://127.0.0.1:4432
+  bash blood-port/run-tests.sh >"$OUT/original-layout.log" 2>&1
+)
 (
   node blood-web-port/bench/browser.mjs "$OUT/browser" --skip-loads
   node blood-web-port/bench/css-motion.mjs "$OUT/css"
@@ -53,9 +60,7 @@ node blood-web-port/bench/mobile-navigation.mjs "$OUT/mobile-navigation"
 ) >"$OUT/visual-suite.log" 2>&1 & VISUAL=$!
 (
   cd "$LEGACY_WORK"
-  mv blood-dist native-dist; ln -s web-dist blood-dist
   export ASTRO_PORT=4431 BLOOD_PORT=4432 ASTRO_URL=http://127.0.0.1:4431 BLOOD_URL=http://127.0.0.1:4432
-  bash blood-port/run-tests.sh >"$OUT/original-layout.log" 2>&1
   EXTENDED_EVIDENCE="$OUT/interiors" CLIPBOARD_REPORT="$OUT/clipboard.json" SNAPSHOT_EVIDENCE="$OUT/snapshots" bash blood-port/run-extended-tests.sh >"$OUT/original-extended.log" 2>&1
 ) >"$OUT/legacy-suite.log" 2>&1 & LEGACY=$!
 suite_status=0
