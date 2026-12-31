@@ -12,6 +12,8 @@ trap cleanup EXIT
 for p in src public media tests tokens astro.config.mjs package.json package-lock.json tsconfig.json blood-port blood-web-port; do cp -a "$ROOT/$p" "$WORK/"; done
 cd "$WORK"
 export ASTRO_TELEMETRY_DISABLED=1
+python blood-web-port/test-author-preflight.py >"$OUT/author-preflight-tests.log" 2>&1
+python "$ROOT/blood-web-port/test-author-smoke.py" >"$OUT/author-preflight-smoke.log" 2>&1
 npm ci --no-audit --no-fund >"$OUT/npm-ci.log" 2>&1
 npm run build >"$OUT/astro-build.log" 2>&1
 blood-web-port/compile.sh native "$WORK/native-site" >"$OUT/native-compile.log" 2>&1
@@ -28,10 +30,12 @@ python blood-web-port/bench/serve-range.py 4321 dist >"$OUT/astro-server.log" 2>
 python blood-web-port/bench/serve-range.py 4322 blood-dist >"$OUT/native-server.log" 2>&1 & B=$!
 python blood-web-port/bench/serve-range.py 4323 web-dist >"$OUT/web-server.log" 2>&1 & C=$!
 sleep 1
+node blood-web-port/bench/test-scene-readiness.mjs >"$OUT/scene-readiness-tests.log"
 node blood-web-port/bench/browser.mjs "$OUT/browser"
 node blood-web-port/bench/mobile-navigation.mjs "$OUT/mobile-navigation"
 node blood-web-port/bench/css-motion.mjs "$OUT/css"
 python blood-web-port/bench/check-three-way.py "$WORK" "$OUT/browser" "$OUT/css" >"$OUT/three-way.json"
+python blood-web-port/bench/test-inventory.py "$WORK" "$OUT/browser" "$OUT/css" >"$OUT/inventory-tests.log"
 kill "$A" "$B" "$C";wait "$A" "$B" "$C" 2>/dev/null || true;A=;B=;C=
 # Re-run the existing site's original 29 tests for the web candidate.
 mv blood-dist native-dist;ln -s web-dist blood-dist

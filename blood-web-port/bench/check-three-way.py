@@ -26,6 +26,73 @@ def groups(vals,fields):
  for key,v in g.items():assert set(v)==set(names),(key,v.keys())
  return g
 x=json.loads((evidence/'browser-results.json').read_text())
+if not __debug__: raise RuntimeError('Assertions required')
+from lxml import html
+import subprocess
+from functools import cache
+
+@cache
+def timeline(file):
+    raw = subprocess.check_output([
+        'ffprobe','-v','error','-select_streams','v:0','-show_entries',
+        'frame=best_effort_timestamp_time','-of','json',str(file)])
+    pts = [float(f['best_effort_timestamp_time']) for f in json.loads(raw)['frames']]
+    assert pts
+    return {i: pts[i]+max(0, ((pts[i+1] if i+1<len(pts) else pts[i]+.0167)-pts[i])*.2)
+            for i in dict.fromkeys([0,1,2,3,4,60,len(pts)//2,len(pts)-2]) if 0<=i<len(pts)}
+
+def inventory(root, x, motion):
+    videos, scenes = {}, set()
+    for page in root.glob('writing/*/index.html'):
+        doc = html.parse(str(page))
+        for idx, tag in enumerate(doc.xpath('//video')):
+            src, = tag.xpath('@src|source/@src')
+            assert src.startswith('/') and '..' not in src.split('/')
+            videos[page.parent.name,idx] = src
+        for src in doc.xpath('//iframe/@src'):
+            if src.partition('#')[0].rstrip('/') == '/writing/kitchen-sink/iframe':
+                scenes.add(src.split('#')[1])
+    assert videos and scenes
+    widths = (1440,390)
+    states = dict(wasm='0 6 12',highlight='before after',site='hidden revealed',catalog='0 1 2')
+    def exact(rows, keys, expected):
+        actual = [tuple(r[k] for k in keys.split()) for r in rows]
+        assert len(actual)==len(expected) and set(actual)==expected, (keys,expected-set(actual),set(actual)-expected)
+    exact(x['videos'],'slug idx width name',{(*k,w,n) for k in videos for w in widths for n in names})
+    exact(x['scenes'],'scene width name',{(s,w,n) for s in scenes for w in widths for n in names})
+    article = root/'writing/exploring-blood/index.html'
+    article_frames = {(s,t,w,n) for s in states for t in states[s].split() for w in (*widths,320) for n in names} if article.is_file() else set()
+    exact(x['articleFrames'],'scene state width name', article_frames)
+    exact(motion,'width name',{(w,n) for w in widths for n in names})
+    exact(x['loads'],'route repetition name',
+          {(r,i,n) for r in ('/','/writing/kitchen-sink/') for i in range(8) for n in names})
+    for r in x['articleFrames']:
+        assert r['file']=='article-{scene}-{width}-{state}-{name}.png'.format(**r)
+    for r in motion:
+        assert [f['t'] for f in r['files']]==[0,1000/60,2000/60,50,4000/60,250,500,1000]
+        for f in r['files']:
+            assert f['file']=='css-home-{}-{}-{}.png'.format(r['width'],round(f['t']*1000),r['name'])
+    for kind in ('videos','scenes'):
+        for r in x[kind]:
+            if kind=='videos':
+                src=videos[r['slug'],r['idx']]
+                assert r['sourceURL']==f"http://127.0.0.1:{4321+names.index(r['name'])}{src}"
+                assert r['src']==src.split('/')[-1]
+                times=timeline(root/src[1:])
+                frames=list(times)
+                prefix='video-{slug}-{idx}-{width}'.format(**r)
+            else:
+                frames=[0,1,2,3,4,60,120,180,360]
+                prefix='scene-{scene}-{width}'.format(**r)
+            assert [f['frame'] for f in r['samples']]==frames
+            for f in r['samples']:
+                if kind=='videos':
+                    assert f['requested']==times[f['frame']] and abs(f['currentTime']-f['requested'])<.001
+                assert f['file']==f"{prefix}-f{f['frame']}-{r['name']}.png"
+                assert digest(evidence/f['file'])==f['sha256']
+
+motion_rows=json.loads((css/'css-motion.json').read_text())
+inventory(roots[0], x, motion_rows)
 out={}
 # Existing interleaved fresh-context loads: fail on missing trials, runtime scripts,
 # and sustained severe timing regressions relative to the same-run Astro control.
@@ -47,6 +114,9 @@ for route, resource_cap, html_cap, js_cap, transfer_cap in (
         a=median(r[metric] for r in runs['astro'])
         b=median(r[metric] for r in runs['blood-web'])
         assert b<=max(a*2,a+500), (route,metric,a,b)
+for record in x['pages']:
+ route = record['route'].encode('utf-8').hex()
+ assert record['file'] == f"page-{route}-{record['width']}-{record['name']}.png", record
 pages=[]
 for key,v in groups(x['pages'],['route','width']).items():
  for name in names[1:]:
@@ -91,7 +161,7 @@ for key,v in groups(x.get('articleFrames',[]),['scene','state','width']).items()
 if (roots[0]/'writing/exploring-blood/index.html').is_file():assert len(article_frames)==10*3*2,len(article_frames)
 out['articleFrames']=article_frames
 motion=[]
-for key,v in groups(json.loads((css/'css-motion.json').read_text()),['width']).items():
+for key,v in groups(motion_rows,['width']).items():
  assert v['astro']['count']>0
  for name in names[1:]:
   a,b=v['astro'],v[name];assert a['count']==b['count']
