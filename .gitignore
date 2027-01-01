@@ -62,3 +62,9 @@ public/images/blood/*
 !public/images/blood/blood-to-browser.svg
 !public/images/blood/model.test.blood
 !public/images/blood/reference.rs
+
+# Work follows me everywhere (article media)
+!public/images/working-anywhere/
+public/images/working-anywhere/*
+!public/images/working-anywhere/astronaut-mowing.webp
+!public/images/working-anywhere/timeline-throne.webp

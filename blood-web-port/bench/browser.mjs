@@ -7,6 +7,7 @@ import {execFileSync} from 'node:child_process';
 import {fixtureRoutes} from '../../blood-port/font-routes.mjs';
 import {articleFramePaths,verifyArticleFrames} from './article-frames.mjs';
 import {verifyComposeArticle} from './compose-article.mjs';
+import {verifyWorkingAnywhere} from './working-anywhere.mjs';
 const out=path.resolve(process.argv[2]??'three-way-browser');
 await fs.mkdir(out,{recursive:true});
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM,headless:true,args:['--no-sandbox']});
@@ -35,7 +36,7 @@ function frameTimes(src){
   const times=probe.frames.map(x=>Number(x.best_effort_timestamp_time));if(!times.length||times.some(x=>!Number.isFinite(x)))throw Error('Missing video timestamps: '+file);frameCache.set(file,times);
  }return frameCache.get(file);
 }
-const records={videos:[],scenes:[],loads:[],pages:[],articleFrames:[],composeArticle:[]};
+const records={videos:[],scenes:[],loads:[],pages:[],articleFrames:[],composeArticle:[],workingAnywhere:[]};
 const pagesOnly=process.argv.includes('--pages-only');
 const mediaOnly=process.argv.includes('--media-only');
 const save=async()=>fs.writeFile(path.join(out,'browser-results.json'),JSON.stringify(records,null,2));
@@ -99,6 +100,11 @@ try {
  if(!pagesOnly && published.includes('zero-boilerplate-svg-icons'))for(const width of [1440,768,390,320])for(const [name,url] of variants){
   const c=await context(width),p=await c.newPage();
   try{records.composeArticle.push(await verifyComposeArticle(p,width,name,out,url));}
+  finally{await c.close();await save();}
+ }
+ if(!pagesOnly && published.includes('working-anywhere'))for(const width of [1440,1024,768,390,320])for(const [name,url] of variants){
+  const c=await context(width),p=await c.newPage();
+  try{records.workingAnywhere.push(await verifyWorkingAnywhere(p,width,name,out,url));}
   finally{await c.close();await save();}
  }
  // Deterministic RAF timeline: real DOM and IntersectionObserver, explicit 60Hz callbacks; compare frame 0–4 and later steps.

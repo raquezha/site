@@ -63,6 +63,10 @@ def inventory(root, x, motion):
     article = root/'writing/exploring-blood/index.html'
     article_frames = {(s,t,w,n) for s in states for t in states[s].split() for w in (*widths,320) for n in names} if article.is_file() else set()
     exact(x['articleFrames'],'scene state width name', article_frames)
+    working = root/'writing/working-anywhere/index.html'
+    exact(x.get('workingAnywhere',[]),'width name',{(w,n) for w in (1440,1024,768,390,320) for n in names} if working.is_file() else set())
+    for r in x.get('workingAnywhere',[]):
+        assert r['leaves']==26 and r['timelines']==8 and r['cats']==16 and r['keyboard'] and r['click'] and r['reducedMotion']
     exact(motion,'width name',{(w,n) for w in widths for n in names})
     exact(x['loads'],'route repetition name',
           {(r,i,n) for r in ('/','/writing/kitchen-sink/') for i in range(8) for n in names})
