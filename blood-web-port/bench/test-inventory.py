@@ -58,6 +58,9 @@ with TemporaryDirectory() as tmp:
     reject('article missing frame', lambda x,c: x['articleFrames'].pop())
     reject('article state',lambda x,c:x['articleFrames'][0].update(state='stale'))
     reject('load trials',lambda x,c:x['loads'].clear())
+    if json.loads((browser/'browser-results.json').read_text()).get('workingAnywhere'):
+        reject('working anywhere missing fixture',lambda x,c:x['workingAnywhere'].pop())
+        reject('working anywhere missing cat',lambda x,c:x['workingAnywhere'][0].update(cats=15))
     x = json.loads((browser/'browser-results.json').read_text())
     c = json.loads((css/'css-motion.json').read_text())
     (root/'browser-results.json').write_text(json.dumps(x))
