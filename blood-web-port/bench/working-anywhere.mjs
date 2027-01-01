@@ -106,10 +106,10 @@ export async function verifyWorkingAnywhere(page,width,name,out,url){
     assert.equal(await target.getAttribute('data-mx'),mx);
     assert.equal(await target.getAttribute('data-my'),my);
   }
-  for(const fig of [scene,throne]){
+  for(const [fig,caption] of [[scene,'Click or tap a cat.'],[throne,'Work as timelines and it follows me everywhere']]){
     await fig.scrollIntoViewIfNeeded();
     assert.equal(await fig.locator('button[data-cat]').count(),8);
-    assert.equal(await fig.locator('figcaption').textContent(),'Click or tap a cat.');
+    assert.equal(await fig.locator('figcaption').textContent(),caption);
     for(const [cat,voice] of Object.entries(voices)){
       const target=fig.locator('button[data-cat="'+cat+'"]');
       await target.click();
