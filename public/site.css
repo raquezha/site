@@ -874,7 +874,8 @@ body.is-post::before {
   border: 1px solid var(--outline-subtle);
   border-radius: 8px;
 }
-.post img.inline-doodle {
+.post img.inline-doodle,
+.post svg.inline-doodle {
   display: inline-block;
   width: 1.15em;
   height: 1.15em;

@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><symbol id="dots" viewBox="0 0 20 20" fill="none">
+  <path d="M8.8 2.1C10.1 1.6 11.4 2.5 12.6 2.8C14.1 2.9 15.7 3.2 16.5 4.4C17.3 5.5 17.5 7.2 17.4 8.7C17.7 10.1 18.6 11.4 18.2 13C17.9 14.5 16.2 15.1 15.3 16.3C14.4 17.6 13.5 18.8 11.8 18.5C10.2 18.5 9.3 17.4 7.7 17.4C6.1 17.7 4.4 17 3.7 15.5C3.1 14.1 3.5 12.8 2.8 11.4C2.3 9.9 1.7 8.4 2.7 7.1C3.5 5.9 5.1 5.4 6.1 4.4C7 3.4 7.6 2.4 8.8 2.1Z" fill="#f2f1ef" stroke="#2a2a28" stroke-width="1.4" stroke-linejoin="round"/>
+  <path d="M5.8 10.1q1.5-1.7 3.1-.6m2.1-.8q1.6-1.7 3.1-.8" stroke="#2a2a28" stroke-width="1.5" stroke-linecap="round"/>
+</symbol><symbol id="toby" viewBox="0 0 24 24" fill="none">
+  <path d="M9.5 8.1Q17 5.9 20.6 12.9Q24.1 20.8 16.3 22Q9.5 23.3 6.1 17.2Z" fill="#b18b6c" stroke="#392b24" stroke-width="1.35" stroke-linejoin="round"/>
+  <path d="M17.9 10.5q-4.7 1.2-6.7 3.2M20.1 13.9q-3.7.3-6.6 2.4M21 17.6q-2.5 0-4.9 2" stroke="#77553c" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M20 20.1Q15.8 24 11.4 21.4L10.1 19.9Q10.9 18.3 12.5 19.3Q15.3 21.2 17.8 18.9" fill="#c39b78" stroke="#392b24" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M4.2 7.8 2.6 3.2Q2.4 2.2 3.6 2.7L7.7 5Q9.7 4.1 11.6 4.8L15.2 1.4Q16 .7 16.2 1.9L16.5 7Q18.1 11.1 14.4 13.4Q9.3 16.3 5.4 12.3Q3.4 10.4 4.2 7.8Z" fill="#c9a17d" stroke="#392b24" stroke-width="1.3" stroke-linejoin="round"/>
+  <path d="M4.1 4.3l1.6 1.3m8.6-2.4-.8 2.2" stroke="#efd0bb" stroke-width="1.45" stroke-linecap="round"/>
+  <path d="M8 5.5l.7 2m1.5-2.5.1 2.1m1.8-1.5-.6 2m-6.8 1.4 1.6.7m8.6-1.1-1.5.7" stroke="#765238" stroke-width="1.1" stroke-linecap="round"/>
+  <path d="M5.9 10.1q1.3-1.2 2.8-.3m2.8-.5q1.3-1.4 2.8-.5" stroke="#392b24" stroke-width="1.15" stroke-linecap="round"/>
+  <path d="M7.6 12.1q1.1-1.6 2.8-.9 2-.9 3.1.5-.8 2-3.2 2.3-2.1.2-2.7-1.9Z" fill="#f0dac2"/>
+  <path d="m9.5 11.2 1.3-.2-.4.9Z" fill="#875d51" stroke="#392b24" stroke-width=".5" stroke-linejoin="round"/>
+  <path d="M10.4 11.9q-.5 1-1.5.6m1.5-.6q.8.8 1.4.2" stroke="#392b24" stroke-width=".7" stroke-linecap="round"/>
+  <path d="M7.1 15.4q.5-2 2.2-1.5l1.6 2.1q.2 1.1-1.1 1.3-2.1.3-2.7-1.9Zm4.7 1.5q.7-1.8 2.3-1.3l1.1 1.9q.1 1.1-1 1.2-2 .2-2.4-1.8Z" fill="#d8b294" stroke="#392b24" stroke-width=".95" stroke-linejoin="round"/>
+</symbol><symbol id="grok-bot" viewBox="0 0 20 20" fill="none">
+  <path d="M6.4 2.3Q10.6 1.9 14.2 2.2Q17.5 2.4 17.7 6.2L17.9 13.6Q17.8 17.5 13.9 17.8L6.3 17.7Q2.1 17.6 2.1 13.8L2.3 6.1Q2.6 2.5 6.4 2.3Z" fill="#2a2a28" stroke="#2a2a28" stroke-width="1.1" stroke-linejoin="round"/>
+  <path d="M2.2 8.2Q5.9 4.1 10.1 4.9Q16.5 5.2 17.7 13.5Q17.5 17.4 13.6 17.7L6.3 17.7Q2.3 17.5 2.2 13.7Z" fill="#f2f1ef" stroke="#2a2a28" stroke-width=".8" stroke-linejoin="round"/>
+  <path d="M8 9.5q.9-.4 1.6.6l1.5 2.1q.5.9-.1 1.5-.8.6-1.6-.4l-1.6-2.2q-.6-1 .2-1.6Z" fill="#2a2a28"/>
+  <path d="M12.3 7.5q.65-.2 1.3.7l1.4 2.1q.55 1-.1 1.35-.6.35-1.25-.55l-1.45-2.1q-.6-1 .1-1.5Z" fill="#2a2a28"/>
+</symbol><symbol id="dragonwilds" viewBox="2 4 43 46"><g transform="translate(0.000000,64.000000) scale(0.100000,-0.100000)" fill="#3d291f"><path d="M171 555 c-150 -47 -181 -270 -49 -365 59 -43 172 -42 230 2 49 37 78 101 78 169 -1 148 -120 237 -259 194z"/></g><g transform="translate(0.000000,64.000000) scale(0.100000,-0.100000)" fill="#efd28a"><path d="M171 555 c-150 -47 -181 -270 -49 -365 59 -43 172 -42 230 2 49 37 78 101 78 169 -1 148 -120 237 -259 194z m108 -75 c53 -27 75 -76 68 -149 -13 -121 -27 -134 -122 -110 -75 19 -100 56 -100 147 0 121 5 132 66 132 30 0 65 -8 88 -20z"/><path d="M221 433 c-27 -52 -2 -177 30 -146 23 23 24 115 1 143 l-19 24 -12 -21z"/></g></symbol><symbol id="party-popper" viewBox="0 0 28 28" fill="none">
+  <path d="M3.1 25.1 8.1 9.7Q13.2 10.9 18.1 18.4L3.1 25.1Z" fill="#f4d981" stroke="#2a2a28" stroke-width="1.35" stroke-linejoin="round"/>
+  <path d="m6.3 15.4 6.6 5.4m-8.6.4 3 2.2" stroke="#e79682" stroke-width="2.1" stroke-linecap="round"/>
+  <path d="M8.1 9.7Q9.4 8 13.8 11.5Q18.2 15.2 18.1 18.4Q16.3 19.5 12 16Q7.9 12.6 8.1 9.7Z" fill="#f4c3ae" stroke="#2a2a28" stroke-width="1.35" stroke-linejoin="round"/>
+  <path d="M12.8 9Q12.4 5.6 15.9 3.2M16.4 11.8q4.3-4.3 6.9-1.6M18.6 14.2q3.5.9 6.1-.9" stroke="#65a58c" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="m9.5 3 .3 2.1m11.2-.7 1.5-1.4m2.4 16.2 1.2 1.4" stroke="#d99a72" stroke-width="1.65" stroke-linecap="round"/>
+  <path d="m18.1 5 .5 1.1m5.6.2 1 .5m-4.9 10.6 .5 1.1" stroke="#78a7cf" stroke-width="1.7" stroke-linecap="round"/>
+  <circle cx="6.2" cy="6.1" r=".95" fill="#d79bc4"/><circle cx="25.4" cy="9.1" r=".95" fill="#e6bc57"/>
+</symbol><symbol id="openai" viewBox="0 0 20 20" fill="none">
+  <title>Hand-drawn OpenAI-inspired knot</title>
+  <path d="M9.7 2.3Q7.1.9 5.6 2.8Q3.9 3.4 3.6 5.6Q1.6 7.1 2.2 9.8Q1.9 12.3 4.2 13.8Q4.4 16.1 6.7 17Q8.9 18.8 10.7 17.5Q13.4 19 15 16.8Q17.7 16.2 17.8 13.7Q19.2 11.6 17.8 9.4Q18.5 6.8 16.1 5.5Q15.4 3.1 12.9 2.8Q11.2 1.6 9.7 2.3Z" fill="#e5e1d8" stroke="#2a2a28" stroke-width="1.3" stroke-linejoin="round"/>
+  <path d="M6.7 2.5Q5 4.1 5.2 6.7L5.5 11.2 9.7 13.5M13.3 3.2Q11.3 2.5 9.4 3.6L5.4 6.3 5.6 10.7M17.4 8Q16.6 5.7 14.4 5.7L9.9 5.9 6.3 8M17.3 13.6Q18.1 11.4 16.3 9.9L12.7 7.4 9.7 9.2M12.4 17.7Q14.8 17.4 15 15.1L15 10.5 11.1 8.2M5.4 15.2Q7.2 17.1 9.5 15.8L13.4 13.2 13.3 9.4" stroke="#2a2a28" stroke-width="1.12" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M7.6 8.9 10 7.6 12.4 9.1 12.5 11.7 10 13.1 7.7 11.7Z" fill="#fdfaf3" stroke="#2a2a28" stroke-width=".85" stroke-linejoin="round"/>
+</symbol><symbol id="claude" viewBox="0 0 20 20" fill="none">
+<title>Hand-drawn Claude-inspired sunburst</title>
+<g stroke="#704535" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+<path d="M10 2.1Q10.5 6 10 10.3L10.7 17.9M5.9 2.9 9.8 10.2 14 17.1M2.7 5.9 10 10.1 17.1 14.5M2.1 10.6Q6 10.3 10.1 10L18 9.4M3.1 14.6 10.1 10.1 16.8 4.6M6.5 17.5 10.2 10 14.9 3.1"/>
+</g><g stroke="#db9a7e" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2.1Q10.5 6 10 10.3L10.7 17.9M5.9 2.9 9.8 10.2 14 17.1M2.7 5.9 10 10.1 17.1 14.5M2.1 10.6Q6 10.3 10.1 10L18 9.4M3.1 14.6 10.1 10.1 16.8 4.6M6.5 17.5 10.2 10 14.9 3.1"/></g>
+<path d="M8.8 8.5Q11.3 7.8 12 10Q12.1 12.2 10 12Q8 11.8 8.8 8.5Z" fill="#e5ac91"/>
+</symbol><symbol id="gemini" viewBox="0 0 20 20" fill="none">
+<title>Hand-drawn Gemini-inspired sparkle</title>
+<path d="M9.9 1.4Q10.4 6.6 13.4 8.1Q15.9 9.5 18.7 10.1Q14.7 10.6 12.8 13.2Q10.6 15.8 10.1 18.6Q9.2 15 6.6 12.8Q4.2 10.7 1.3 10Q5.2 9.2 7.5 6.6Q9.4 4.1 9.9 1.4Z" fill="#b9ccec" stroke="#2a2a28" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M10.1 2.7Q10.8 7.4 13.2 8.6L16.7 10.1Q12.8 11.3 11.5 14.3L10.2 17Q9.8 12.5 8.6 10.7Q6.5 9.7 4.2 9.9Q8.4 7.7 10.1 2.7Z" fill="#dccbeb" opacity=".82"/>
+<path d="M9.8 4.1Q9.2 7.2 6 9.1" stroke="#f8ecce" stroke-width="1.2" stroke-linecap="round"/>
+</symbol><symbol id="loki" viewBox="0 0 24 24" fill="none">
+  <path d="M6.5 12.4Q2.2 9.4 3.9 1.4Q6.2 5.8 9.8 8.5L10.7 12.4M17.3 12.1Q22.1 8.9 20.2 1.1Q18.2 5.8 14.1 8.6L13.6 12.1" fill="#d5ad66" stroke="#352c22" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M5.9 12Q5.2 17 7.2 20.7L10.4 19.8 13.8 20.2 18 21Q19.4 16.5 18 12.2Q14.2 8 11.8 9.7Q8.1 8.1 5.9 12Z" fill="#35332e" stroke="#272921" stroke-width="1.05" stroke-linejoin="round"/>
+  <path d="M8.8 17.8 5.8 21.9Q11.7 24 18.5 21.9L15.2 17.7Z" fill="#70a88a" stroke="#353a2e" stroke-width="1.2" stroke-linejoin="round"/>
+  <path d="M8.3 12.7Q8.3 11 12.2 11.5Q16.4 11.4 16 14.7L15.3 17.2Q14.4 19.1 12.1 19.4Q9.4 18.9 8.8 16.7Z" fill="#f3d7b9" stroke="#453b30" stroke-width="1.2" stroke-linejoin="round"/>
+  <path d="M6.6 11.9Q6.7 8.7 9.9 8.7L12 10.7 14.4 8.6Q17.5 8.7 17.6 12.3L15 14.2 13.8 12.7 12.1 14 10.5 12.7 9.1 14.1Z" fill="#dbb569" stroke="#473728" stroke-width="1.25" stroke-linejoin="round"/>
+  <path d="M8.8 15.3h1.6m3.2 0h1.2M11 17.5q1.1.65 2.2-.1" stroke="#514033" stroke-width=".9" stroke-linecap="round"/>
+  <path d="m12.1 20.2 .9 1.5-1 .9-1-.9Z" fill="#d5ad66" stroke="#53654f" stroke-width=".55" stroke-linejoin="round"/>
+</symbol></svg>
