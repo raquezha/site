@@ -99,6 +99,13 @@ export async function verifyWorkingAnywhere(page,width,name,out,url){
   const throne=page.locator('#timeline-throne'), timeline=throne.locator('#timeline-scene');
   const voices={Toby:'ngaawwww',Owing:'......',Milky:'mmmnnggg',Nuca:'aaaaaangggww',Porki:'hsss kssss kssss',Prince:'meeow meeeoww meoww',Cookie:'meow ~~~',Chunky:'maaaaaaaaaawwwwwww maaawwww!!'};
   assert.equal(await page.locator('#timeline-pause').count(),0);
+  // The garden's reclining Prince and standing Milky retain their original hitboxes.
+  for(const [cat,mx,my] of [['Prince','70.15%','81.46%'],['Milky','74.43%','47.16%']]){
+    const target=scene.locator('button[data-cat="'+cat+'"]');
+    assert.equal(await target.getAttribute('aria-label'),cat);
+    assert.equal(await target.getAttribute('data-mx'),mx);
+    assert.equal(await target.getAttribute('data-my'),my);
+  }
   for(const fig of [scene,throne]){
     await fig.scrollIntoViewIfNeeded();
     assert.equal(await fig.locator('button[data-cat]').count(),8);

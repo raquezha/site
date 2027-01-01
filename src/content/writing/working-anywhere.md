@@ -123,8 +123,8 @@ tags:
 <button type="button" class="cat-target" data-cat="Porki" aria-label="Porki" data-mx="60.21%" data-my="37.83%" style="left:45.79%;top:24.46%;width:19.21%;height:45.52%"></button>
 <button type="button" class="cat-target" data-cat="Owing" aria-label="Owing" data-mx="46.75%" data-my="82.85%" style="left:42.81%;top:66.83%;width:12.91%;height:26.73%"></button>
 <button type="button" class="cat-target" data-cat="Cookie" aria-label="Cookie" data-mx="59.10%" data-my="80.58%" style="left:55.82%;top:64.56%;width:10.24%;height:29.26%"></button>
-<button type="button" class="cat-target" data-cat="Milky" aria-label="Milky" data-mx="70.15%" data-my="81.46%" style="left:66.06%;top:66.20%;width:11.55%;height:25.22%"></button>
-<button type="button" class="cat-target" data-cat="Prince" aria-label="Prince" data-mx="74.43%" data-my="47.16%" style="left:71.41%;top:32.53%;width:15.58%;height:36.57%"></button>
+<button type="button" class="cat-target" data-cat="Prince" aria-label="Prince" data-mx="70.15%" data-my="81.46%" style="left:66.06%;top:66.20%;width:11.55%;height:25.22%"></button>
+<button type="button" class="cat-target" data-cat="Milky" aria-label="Milky" data-mx="74.43%" data-my="47.16%" style="left:71.41%;top:32.53%;width:15.58%;height:36.57%"></button>
 <button type="button" class="cat-target" data-cat="Chunky" aria-label="Chunky" data-mx="89.66%" data-my="75.91%" style="left:77.66%;top:61.54%;width:17.25%;height:30.64%"></button>
 <div class="cat-speech" aria-live="polite" aria-atomic="true"></div>
 </div>
