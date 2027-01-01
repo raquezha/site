@@ -152,9 +152,7 @@ The funny thing is, I still have a lot of unfinished work. I finally have time t
 
 While working on this article, I remembered a line I wrote years ago:
 
-> do we live to work, or do we work to live?
->
-> [Urípon](https://hellopoetry.com/poem/3977445/uripon), 2020
+> do we live to work, or do we work to live? [Urípon](https://hellopoetry.com/poem/3977445/uripon), 2020
 
 It's a poem I wrote in Bikol. Six years later, I'm still asking myself the same question.
 
